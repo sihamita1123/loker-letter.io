@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Monthly Tasks — Locker Letters</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <div class="loader-overlay" id="loader">
+    <div class="spinner"></div>
+    <div>Loading...</div>
+  </div>
+
+  <div class="app-container">
+
+    <header class="app-header">
+      <div class="logo">📬</div>
+      <h1>Monthly Tasks</h1>
+      <p>Complete your tasks once per month to earn points (30-day cooldown).</p>
+    </header>
+
+    <nav style="margin-bottom:16px; text-align:center;">
+      <a href="dashboard.html" class="btn btn-outline btn-sm" style="width:auto;">← Dashboard</a>
+    </nav>
+
+    <!-- Task 1: Goal & Achievement (12 pts) -->
+    <section class="card">
+      <h2>📝 Goal &amp; Achievement Tracking — 12 pts</h2>
+
+      <div class="form-group">
+        <label>What did you achieve this month?</label>
+        <textarea id="task-achievement" placeholder="e.g. Improved my math grade, joined the soccer team, helped a classmate..."></textarea>
+      </div>
+
+      <div class="form-group">
+        <label>What is your goal for next month?</label>
+        <textarea id="task-goal" placeholder="e.g. Read one book per week, attend volunteer training..."></textarea>
+      </div>
+
+      <button class="btn btn-success" onclick="submitTasks()">Claim 12 Points</button>
+      <p id="task-cooldown" style="font-size:0.85rem; color:var(--muted); margin-top:8px;"></p>
+    </section>
+
+    <!-- Task 2: Story of the Day (+2 pts) -->
+    <section class="card">
+      <h2>📖 Story of the Day — +2 pts</h2>
+      <p>Read today's encouraging story. Click below when you've read it.</p>
+      <div class="story-box" style="background:#f1f5f9; border:1px solid var(--border); border-radius:8px; padding:16px; font-style:italic; margin-bottom:16px;">
+        "Every small act of kindness makes someone's day brighter. You matter."
+      </div>
+      <button class="btn btn-outline" onclick="claimStoryPoints()">I Read This — +2 pts</button>
+    </section>
+
+    <footer class="app-footer">
+      <p>&copy; 2026 Locker Letters Initiative &bull; Powered by Supabase</p>
+    </footer>
+
+  </div>
+
+  <div id="alert-box"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-client.js"></script>
+  <script src="js/utils.js"></script>
+  <script>
+    let currentUser = null;
+    let myProfile = null;
+    const MONTH = currentMonthKey();
+
+    async function init() {
+      currentUser = await requireAuth();
+      if (!currentUser) return;
+      myProfile = await getMyProfile();
+      if (!myProfile) { showAlert('Profile not found.'); return; }
+      await checkCooldown();
+    }
+
+    async function checkCooldown() {
+      // Check if monthly progress already claimed
+      const { data: progress } = await supabase
+        .from('monthly_progress')
+        .select('claimed_at')
+        .eq('student_id', myProfile.id)
+        .eq('month_date', MONTH)
+        .maybeSingle();
+
+      const cooldownEl = document.getElementById('task-cooldown');
+      const btn = document.querySelector('button[onclick="submitTasks()"]');
+
+      if (progress && progress.claimed_at) {
+        const claimed = new Date(progress.claimed_at);
+        const now = new Date();
+        const diffDays = (now - claimed) / (1000 * 60 * 60 * 24);
+
+        if (diffDays < 30) {
+          btn.disabled = true;
+          cooldownEl.textContent = `You already claimed points this month. Next claim in ${Math.ceil(30 - diffDays)} day(s).`;
+          cooldownEl.style.color = 'var(--danger)';
+        } else {
+          btn.disabled = false;
+          cooldownEl.textContent = 'Cooldown complete. You can claim points again.';
+          cooldownEl.style.color = 'var(--accent)';
+        }
+      } else {
+        btn.disabled = false;
+        cooldownEl.textContent = '';
+      }
+    }
+
+    async function submitTasks() {
+      const achievement = document.getElementById('task-achievement').value.trim();
+      const goal = document.getElementById('task-goal').value.trim();
+
+      if (!achievement) { showAlert('Please describe your achievement.'); return; }
+      if (!goal) { showAlert('Please set a goal for next month.'); return; }
+      if (containsProfanity(achievement) || containsProfanity(goal)) {
+        showAlert('Please avoid inappropriate language.');
+        return;
+      }
+
+      setLoader(true);
+
+      try {
+        // Upsert monthly progress (12 pts)
+        const { error } = await supabase
+          .from('monthly_progress')
+          .upsert({
+            student_id: myProfile.id,
+            month_date: MONTH,
+            achievement: achievement,
+            upcoming_goal: goal,
+            points_claimed: 12,
+            claimed_at: new Date().toISOString()
+          }, { onConflict: 'student_id, month_date' });
+
+        if (error) throw error;
+
+        showAlert('Achievement saved! You earned 12 points.', 'success');
+        setTimeout(() => {
+          document.getElementById('task-achievement').value = '';
+          document.getElementById('task-goal').value = '';
+        }, 500);
+
+        await checkCooldown();
+      } catch (err) {
+        showAlert('Failed to save: ' + err.message);
+      } finally {
+        setLoader(false);
+      }
+    }
+
+    async function claimStoryPoints() {
+      setLoader(true);
+      try {
+        const { error } = await supabase
+          .from('content_points')
+          .upsert({
+            student_id: myProfile.id,
+            month_date: MONTH,
+            activity_type: 'story',
+            points_earned: 2
+          }, { onConflict: 'student_id, month_date, activity_type' });
+
+        if (error) throw error;
+        showAlert('+2 points for reading the story!', 'success');
+      } catch (err) {
+        showAlert('Failed to claim points: ' + err.message);
+      } finally {
+        setLoader(false);
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>

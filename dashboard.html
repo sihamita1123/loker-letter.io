@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — Locker Letters</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <div class="loader-overlay" id="loader">
+    <div class="spinner"></div>
+    <div>Loading...</div>
+  </div>
+
+  <div class="app-container">
+
+    <header class="app-header">
+      <div class="logo">📬</div>
+      <h1>My Dashboard</h1>
+      <p id="welcome-name">Welcome, <span id="user-name">Student</span></p>
+    </header>
+
+    <nav style="margin-bottom:16px; text-align:center;">
+      <a href="tasks.html" class="btn btn-outline btn-sm" style="width:auto;">Monthly Tasks</a>
+      <a href="feedback.html" class="btn btn-outline btn-sm" style="width:auto;">Give Feedback</a>
+      <a href="riddle.html" class="btn btn-outline btn-sm" style="width:auto;">Riddle Challenge</a>
+      <a href="index.html" class="btn btn-outline btn-sm" style="width:auto;">Sign Out / Home</a>
+    </nav>
+
+    <!-- Points Overview -->
+    <div class="card">
+      <h2>🎯 Your Points</h2>
+      <div class="points-grid">
+        <div class="points-card">
+          <div class="value" id="total-points">0</div>
+          <div class="label">Total Points</div>
+        </div>
+        <div class="points-card reward">
+          <div class="value" id="next-reward">50</div>
+          <div class="label">Points to Next Reward</div>
+        </div>
+        <div class="points-card">
+          <div class="value" id="this-month">0</div>
+          <div class="label">Points This Month</div>
+        </div>
+      </div>
+
+      <div class="reward-badge locked" id="badge-50">
+        🎁 Food / Cafeteria Voucher — 50 pts
+      </div>
+      <div class="reward-badge locked" id="badge-100">
+        🏆 Certificate of Achievement — 100 pts
+      </div>
+
+      <p style="font-size:0.85rem; color:var(--muted); margin-top:16px;">
+        Task points can only be claimed once every 30 days. New tasks unlock each month.
+      </p>
+    </div>
+
+    <!-- Recent Activity -->
+    <div class="card">
+      <h2>📋 Recent Activity</h2>
+      <div id="activity-list">
+        <p style="color:var(--muted);">No activity yet. Complete your monthly tasks to get started!</p>
+      </div>
+    </div>
+
+    <footer class="app-footer">
+      <p>&copy; 2026 Locker Letters Initiative &bull; Powered by Supabase</p>
+    </footer>
+
+  </div>
+
+  <div id="alert-box"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-client.js"></script>
+  <script src="js/utils.js"></script>
+  <script>
+    let currentUser = null;
+    let myProfile = null;
+
+    async function init() {
+      currentUser = await requireAuth();
+      if (!currentUser) return;
+
+      myProfile = await getMyProfile();
+      if (!myProfile) {
+        showAlert('Profile not found. Please contact your project lead.');
+        return;
+      }
+
+      document.getElementById('user-name').textContent = escapeHtml(myProfile.full_name);
+      document.getElementById('welcome-name').textContent = `Welcome, ${escapeHtml(myProfile.full_name)}`;
+
+      await loadDashboard();
+    }
+
+    async function loadDashboard() {
+      const month = currentMonthKey();
+
+      // Fetch monthly progress
+      const { data: progress } = await supabase
+        .from('monthly_progress')
+        .select('*')
+        .eq('student_id', myProfile.id)
+        .eq('month_date', month)
+        .maybeSingle();
+
+      // Fetch content points
+      const { data: content } = await supabase
+        .from('content_points')
+        .select('*')
+        .eq('student_id', myProfile.id)
+        .eq('month_date', month);
+
+      // Fetch feedback
+      const { data: feedback } = await supabase
+        .from('feedback')
+        .select('*')
+        .eq('student_id', myProfile.id)
+        .eq('month_date', month)
+        .maybeSingle();
+
+      // Fetch rewards
+      const { data: rewards } = await supabase
+        .from('rewards')
+        .select('*')
+        .eq('student_id', myProfile.id);
+
+      // Calculate points
+      let total = 0;
+      let thisMonth = 0;
+
+      if (progress && progress.points_claimed) {
+        total += progress.points_claimed;
+        thisMonth += progress.points_claimed;
+      }
+      if (content) {
+        content.forEach(c => {
+          total += c.points_earned;
+          thisMonth += c.points_earned;
+        });
+      }
+      if (feedback) {
+        total += 2;
+        thisMonth += 2;
+      }
+
+      // Display
+      document.getElementById('total-points').textContent = total;
+      document.getElementById('this-month').textContent = thisMonth;
+      const nextReward = 50 - (total % 50);
+      document.getElementById('next-reward').textContent = nextReward > 0 ? nextReward : 0;
+
+      // Reward badges
+      const badge50 = document.getElementById('badge-50');
+      const badge100 = document.getElementById('badge-100');
+
+      const has50 = (rewards || []).some(r => r.reward_type === 'voucher_50');
+      const has100 = (rewards || []).some(r => r.reward_type === 'certificate_100');
+
+      if (total >= 50 && !has50) {
+        badge50.className = 'reward-badge unlocked';
+        badge50.textContent = '✅ Food / Cafeteria Voucher — 50 pts (Ready to claim!)';
+      } else if (has50) {
+        badge50.className = 'reward-badge unlocked';
+        badge50.textContent = '✅ Food / Cafeteria Voucher — 50 pts (Claimed)';
+      }
+
+      if (total >= 100 && !has100) {
+        badge100.className = 'reward-badge unlocked';
+        badge100.textContent = '🏆 Certificate of Achievement — 100 pts (Ready to claim!)';
+      } else if (has100) {
+        badge100.className = 'reward-badge unlocked';
+        badge100.textContent = '🏆 Certificate of Achievement — 100 pts (Claimed)';
+      }
+
+      // Activity list
+      const activityList = document.getElementById('activity-list');
+      activityList.innerHTML = '';
+
+      const activities = [];
+
+      if (progress && progress.achievement) {
+        activities.push({
+          when: progress.created_at,
+          what: `Submitted monthly achievement: "${escapeHtml(progress.achievement)}" (+12 pts)`
+        });
+      }
+      if (progress && progress.upcoming_goal) {
+        activities.push({
+          when: progress.created_at,
+          what: `Set upcoming goal: "${escapeHtml(progress.upcoming_goal)}"`
+        });
+      }
+      (content || []).forEach(c => {
+        activities.push({
+          when: c.created_at,
+          what: `Completed ${c.activity_type} (+${c.points_earned} pts)`
+        });
+      });
+      if (feedback) {
+        activities.push({
+          when: feedback.created_at,
+          what: `Submitted feedback (${feedback.rating}★, +2 pts)`
+        });
+      }
+
+      activities.sort((a, b) => new Date(b.when) - new Date(a.when));
+
+      if (activities.length === 0) {
+        activityList.innerHTML = '<p style="color:var(--muted);">No activity yet. Complete your monthly tasks to get started!</p>';
+      } else {
+        activities.forEach(a => {
+          const div = document.createElement('div');
+          div.style.padding = '10px 0';
+          div.style.borderBottom = '1px solid var(--border)';
+          div.innerHTML = `
+            <div style="font-size:0.85rem; color:var(--muted);">${new Date(a.when).toLocaleDateString()}</div>
+            <div>${a.what}</div>
+          `;
+          activityList.appendChild(div);
+        });
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>

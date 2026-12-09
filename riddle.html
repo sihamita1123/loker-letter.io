@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Riddle Challenge — Locker Letters</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <div class="loader-overlay" id="loader">
+    <div class="spinner"></div>
+    <div>Loading...</div>
+  </div>
+
+  <div class="app-container">
+
+    <header class="app-header">
+      <div class="logo">🧩</div>
+      <h1>2-Minute Riddle Challenge</h1>
+      <p>Solve the riddle in time for 6 points!</p>
+    </header>
+
+    <nav style="margin-bottom:16px; text-align:center;">
+      <a href="dashboard.html" class="btn btn-outline btn-sm" style="width:auto;">← Dashboard</a>
+    </nav>
+
+    <div class="card">
+      <div class="riddle-timer" id="timer">02:00</div>
+
+      <div class="riddle-box" id="riddle-box">
+        <div class="riddle-text" id="riddle-text">Loading riddle...</div>
+      </div>
+
+      <div class="form-group" id="answer-area" style="display:none;">
+        <label for="riddle-answer">Your Answer</label>
+        <input type="text" id="riddle-answer" placeholder="Type your answer here...">
+      </div>
+
+      <button class="btn btn-success" id="submit-riddle" style="display:none;" onclick="submitRiddle()">Submit Answer</button>
+      <p id="riddle-result" style="font-size:0.9rem; text-align:center; margin-top:12px;"></p>
+    </div>
+
+    <footer class="app-footer">
+      <p>&copy; 2026 Locker Letters Initiative &bull; Powered by Supabase</p>
+    </footer>
+
+  </div>
+
+  <div id="alert-box"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-client.js"></script>
+  <script src="js/utils.js"></script>
+  <script>
+    let currentUser = null;
+    let myProfile = null;
+    const MONTH = currentMonthKey();
+
+    // Simple riddle bank
+    const RIDDLES = [
+      { q: "I have keys but no locks. I have space but no room. You can enter, but never leave. What am I?", a: "keyboard" },
+      { q: "The more you take, the more you leave behind. What am I?", a: "footsteps" },
+      { q: "What has to be broken before you can use it?", a: "egg" },
+      { q: "I am full of holes but can still hold water. What am I?", a: "sponge" },
+      { q: "What gets wetter the more it dries?", a: "towel" }
+    ];
+
+    let timeLeft = 120;
+    let timerInterval = null;
+    let currentRiddle = null;
+    let alreadyClaimed = false;
+
+    async function init() {
+      currentUser = await requireAuth();
+      if (!currentUser) return;
+      myProfile = await getMyProfile();
+      if (!myProfile) { showAlert('Profile not found.'); return; }
+
+      // Check if already claimed this month
+      const { data: existing } = await supabase
+        .from('content_points')
+        .select('id')
+        .eq('student_id', myProfile.id)
+        .eq('month_date', MONTH)
+        .eq('activity_type', 'riddle')
+        .maybeSingle();
+
+      if (existing) {
+        alreadyClaimed = true;
+        document.querySelector('.card').innerHTML = `
+          <div style="text-align:center; padding:40px 20px; color:var(--muted);">
+            <p>✅ You already completed this month's riddle (+6 pts earned).</p>
+            <p>Come back next month for a new challenge!</p>
+          </div>
+        `;
+        return;
+      }
+
+      startRiddle();
+    }
+
+    function startRiddle() {
+      currentRiddle = RIDDLES[Math.floor(Math.random() * RIDDLES.length)];
+      document.getElementById('riddle-text').textContent = currentRiddle.q;
+
+      timerInterval = setInterval(() => {
+        timeLeft--;
+        const m = Math.floor(timeLeft / 60);
+        const s = timeLeft % 60;
+        document.getElementById('timer').textContent = `${m}:${s < 10 ? '0' : ''}${s}`;
+
+        if (timeLeft <= 0) {
+          clearInterval(timerInterval);
+          document.getElementById('timer').textContent = '00:00';
+          document.getElementById('riddle-result').textContent = 'Time is up! Try again next month.';
+          document.getElementById('riddle-result').style.color = 'var(--danger)';
+          document.getElementById('submit-riddle').disabled = true;
+          document.getElementById('riddle-answer').disabled = true;
+        }
+      }, 1000);
+
+      document.getElementById('answer-area').style.display = 'block';
+      document.getElementById('submit-riddle').style.display = 'block';
+    }
+
+    async function submitRiddle() {
+      const answer = document.getElementById('riddle-answer').value.trim();
+      if (!answer) { showAlert('Please enter your answer.'); return; }
+
+      clearInterval(timerInterval);
+
+      const correct = answer.toLowerCase() === currentRiddle.a.toLowerCase();
+
+      setLoader(true);
+      try {
+        const { error } = await supabase
+          .from('content_points')
+          .upsert({
+            student_id: myProfile.id,
+            month_date: MONTH,
+            activity_type: 'riddle',
+            points_earned: correct ? 6 : 0
+          }, { onConflict: 'student_id, month_date, activity_type' });
+
+        if (error) throw error;
+
+        if (correct) {
+          document.getElementById('riddle-result').textContent = '🎉 Correct! You earned 6 points. Your name may appear in next month\'s letter!';
+          document.getElementById('riddle-result').style.color = 'var(--accent)';
+        } else {
+          document.getElementById('riddle-result').textContent = `Not quite. The answer was "${currentRiddle.a}". Better luck next month!`;
+          document.getElementById('riddle-result').style.color = 'var(--danger)';
+        }
+
+        document.getElementById('submit-riddle').disabled = true;
+        document.getElementById('riddle-answer').disabled = true;
+      } catch (err) {
+        showAlert('Failed to save: ' + err.message);
+      } finally {
+        setLoader(false);
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>

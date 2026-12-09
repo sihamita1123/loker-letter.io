@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Volunteer Panel — Locker Letters</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <div class="loader-overlay" id="loader">
+    <div class="spinner"></div>
+    <div>Loading...</div>
+  </div>
+
+  <div class="app-container">
+
+    <header class="app-header">
+      <div class="logo">👥</div>
+      <h1>Volunteer Panel</h1>
+      <p>Restricted area — distribution volunteers &amp; staff oversight</p>
+    </header>
+
+    <nav style="margin-bottom:16px; text-align:center;">
+      <a href="index.html" class="btn btn-outline btn-sm" style="width:auto;">← Home</a>
+      <a href="admin.html" class="btn btn-outline btn-sm" style="width:auto;">Admin Settings</a>
+      <a href="#" onclick="logoutVolunteer()" class="btn btn-outline btn-sm" style="width:auto;">Exit Panel</a>
+    </nav>
+
+    <!-- Session check -->
+    <div id="panel-lock" class="card volunteer-lock">
+      <div class="lock-icon">🔒</div>
+      <h2>Volunteer Panel Locked</h2>
+      <p>Enter the panel password to access volunteer tools.</p>
+      <div class="form-group">
+        <label for="volunteer-panel-pass">Panel Password</label>
+        <input type="password" id="volunteer-panel-pass" placeholder="••••••••">
+      </div>
+      <button class="btn btn-success" onclick="unlockVolunteerPanel()">Unlock Panel</button>
+      <p style="font-size:0.85rem; color:var(--muted); margin-top:8px; text-align:center;">
+        Password is updated dynamically and sent to the project lead.
+      </p>
+    </div>
+
+    <!-- Volunteer tools (hidden until unlocked) -->
+    <div id="panel-tools" style="display:none;">
+
+      <section class="card">
+        <h2>📦 Monthly Letter Distribution</h2>
+        <p>Track which lockers have received letters this month.</p>
+        <div class="form-group">
+          <label for="distro-month">Month</label>
+          <input type="month" id="distro-month">
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="loadDistribution()">Load Distribution List</button>
+        <div id="distro-list" style="margin-top:12px;"></div>
+      </section>
+
+      <section class="card">
+        <h2>🎖️ Volunteer Service Hours</h2>
+        <p>Volunteers earn 1 service credit for every 25 documented hours.</p>
+        <div class="form-group">
+          <label for="volunteer-name">Volunteer Name</label>
+          <input type="text" id="volunteer-name" placeholder="Full name">
+        </div>
+        <div class="form-group">
+          <label for="volunteer-hours">Hours Documented</label>
+          <input type="number" id="volunteer-hours" placeholder="e.g. 50" min="0" step="0.5">
+        </div>
+        <div class="form-group">
+          <label for="volunteer-signedoff">Signed Off By (Staff)</label>
+          <input type="text" id="volunteer-signedoff" placeholder="Staff name">
+        </div>
+        <button class="btn btn-success" onclick="logVolunteerHours()">Record Hours</button>
+        <div id="volunteer-result" style="margin-top:10px;"></div>
+      </section>
+
+      <section class="card">
+        <h2>🏆 Reward Approvals</h2>
+        <p>Approve student reward redemptions (50 pts = voucher, 100 pts = certificate).</p>
+        <div id="rewards-list" style="margin-top:12px;"></div>
+      </section>
+
+    </div>
+
+    <footer class="app-footer">
+      <p>&copy; 2026 Locker Letters Initiative &bull; Volunteer Panel — Restricted</p>
+    </footer>
+
+  </div>
+
+  <div id="alert-box"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-client.js"></script>
+  <script src="js/utils.js"></script>
+  <script>
+    // ------------------------------------------------------------
+    // Volunteer Panel — session-gated
+    // ------------------------------------------------------------
+    function isVolunteerUnlocked() {
+      return localStorage.getItem('volunteer_panel_unlocked') === 'true';
+    }
+
+    function logoutVolunteer() {
+      localStorage.removeItem('volunteer_panel_unlocked');
+      location.reload();
+    }
+
+    async function unlockVolunteerPanel() {
+      const password = document.getElementById('volunteer-panel-pass').value;
+      if (!password) { showAlert('Please enter the panel password.'); return; }
+
+      setLoader(true);
+      try {
+        const { data, error } = await supabase
+          .from('admin_settings')
+          .select('setting_value')
+          .eq('setting_key', 'volunteer_panel_password')
+          .single();
+
+        if (error || !data) throw new Error('Panel password not configured.');
+
+        if (password !== data.setting_value) {
+          showAlert('Incorrect panel password.');
+          setLoader(false);
+          return;
+        }
+
+        localStorage.setItem('volunteer_panel_unlocked', 'true');
+        document.getElementById('panel-lock').style.display = 'none';
+        document.getElementById('panel-tools').style.display = 'block';
+        showAlert('Panel unlocked.', 'success');
+      } catch (err) {
+        showAlert(err.message);
+      } finally {
+        setLoader(false);
+      }
+    }
+
+    // Initialize visibility
+    if (isVolunteerUnlocked()) {
+      document.getElementById('panel-lock').style.display = 'none';
+      document.getElementById('panel-tools').style.display = 'block';
+    }
+
+    // ------------------------------------------------------------
+    // Load distribution list (profiles for a month)
+    // ------------------------------------------------------------
+    async function loadDistribution() {
+      const monthInput = document.getElementById('distro-month').value;
+      if (!monthInput) { showAlert('Please select a month.'); return; }
+
+      const monthKey = monthInput + '-01'; // YYYY-MM-01
+
+      setLoader(true);
+      try {
+        const { data: profiles } = await supabase
+          .from('profiles')
+          .select('locker_number, full_name, preferred_language, schools(name)')
+          .order('locker_number', { ascending: true });
+
+        const { data: progress } = await supabase
+          .from('monthly_progress')
+          .select('student_id')
+          .eq('month_date', monthKey);
+
+        const claimedIds = new Set((progress || []).map(p => p.student_id));
+
+        const listEl = document.getElementById('distro-list');
+        listEl.innerHTML = '';
+
+        if (!profiles || profiles.length === 0) {
+          listEl.innerHTML = '<p style="color:var(--muted);">No students found.</p>';
+          setLoader(false);
+          return;
+        }
+
+        const table = document.createElement('table');
+        table.innerHTML = `
+          <thead>
+            <tr>
+              <th>Locker #</th>
+              <th>Student Name</th>
+              <th>Language</th>
+              <th>School</th>
+              <th>Tasks Done This Month</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        `;
+        const tbody = table.querySelector('tbody');
+
+        profiles.forEach(p => {
+          const done = claimedIds.has(p.id);
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td><strong>${p.locker_number}</strong></td>
+            <td>${escapeHtml(p.full_name)}</td>
+            <td>${escapeHtml(p.preferred_language)}</td>
+            <td>${escapeHtml(p.schools ? p.schools.name : '-')}</td>
+            <td><span class="status ${done ? 'done' : 'pending'}">${done ? 'Done' : 'Pending'}</span></td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        listEl.appendChild(table);
+      } catch (err) {
+        showAlert('Failed to load distribution: ' + err.message);
+      } finally {
+        setLoader(false);
+      }
+    }
+
+    // ------------------------------------------------------------
+    // Log volunteer hours
+    // ------------------------------------------------------------
+    async function logVolunteerHours() {
+      const name = document.getElementById('volunteer-name').value.trim();
+      const hours = parseFloat(document.getElementById('volunteer-hours').value);
+      const signedOff = document.getElementById('volunteer-signedoff').value.trim();
+
+      if (!name || !hours || hours <= 0) { showAlert('Please enter volunteer name and hours.'); return; }
+      if (!signedOff) { showAlert('Staff sign-off is required.'); return; }
+
+      setLoader(true);
+      try {
+        // Look up or create volunteer record by name+email proxy
+        const { data: existing } = await supabase
+          .from('volunteers')
+          .select('*')
+          .eq('full_name', name)
+          .maybeSingle();
+
+        if (existing) {
+          const { error } = await supabase
+            .from('volunteers')
+            .update({
+              hours_documented: existing.hours_documented + hours,
+              signed_off_by: signedOff,
+              signed_off_at: new Date().toISOString()
+            })
+            .eq('id', existing.id);
+          if (error) throw error;
+        } else {
+          // We need an auth_user_id; for volunteers without auth accounts, use a placeholder
+          // In production, volunteers sign up via auth. Here we record by name only.
+          const { error } = await supabase
+            .from('volunteers')
+            .insert({
+              auth_user_id: '00000000-0000-0000-0000-000000000000', // placeholder
+              full_name: name,
+              email: name.toLowerCase().replace(' ', '.') + '@volunteer.local',
+              school_id: 1,
+              hours_documented: hours,
+              signed_off_by: signedOff,
+              signed_off_at: new Date().toISOString()
+            });
+          if (error) throw error;
+        }
+
+        document.getElementById('volunteer-result').innerHTML =
+          `<p style="color:var(--accent);">✅ Recorded ${hours} hours for ${escapeHtml(name)}. ` +
+          `Credits: ${Math.floor(( (existing ? existing.hours_documented : 0) + hours ) / 25)}</p>`;
+
+        document.getElementById('volunteer-name').value = '';
+        document.getElementById('volunteer-hours').value = '';
+        document.getElementById('volunteer-signedoff').value = '';
+      } catch (err) {
+        showAlert('Failed to record hours: ' + err.message);
+      } finally {
+        setLoader(false);
+      }
+    }
+
+    // ------------------------------------------------------------
+    // Load pending rewards for approval
+    // ------------------------------------------------------------
+    async function loadRewards() {
+      setLoader(true);
+      try {
+        const { data: rewards } = await supabase
+          .from('rewards')
+          .select('*, profiles(full_name, locker_number)')
+          .eq('fulfilled', false)
+          .order('redeemed_at', { ascending: false });
+
+        const listEl = document.getElementById('rewards-list');
+        listEl.innerHTML = '';
+
+        if (!rewards || rewards.length === 0) {
+          listEl.innerHTML = '<p style="color:var(--muted);">No pending rewards.</p>';
+          setLoader(false);
+          return;
+        }
+
+        rewards.forEach(r => {
+          const div = document.createElement('div');
+          div.style.padding = '10px';
+          div.style.border = '1px solid var(--border)';
+          div.style.borderRadius = '8px';
+          div.style.marginBottom = '8px';
+          div.style.display = 'flex';
+          div.style.justifyContent = 'space-between';
+          div.style.alignItems = 'center';
+          div.innerHTML = `
+            <div>
+              <div><strong>${escapeHtml(r.profiles.full_name)}</strong> (Locker #${r.profiles.locker_number})</div>
+              <div style="font-size:0.85rem; color:var(--muted);">${r.reward_type === 'voucher_50' ? 'Food/Cafeteria Voucher (50 pts)' : 'Certificate of Achievement (100 pts)'}</div>
+            </div>
+            <button class="btn btn-sm btn-success" onclick="fulfillReward('${r.id}')">Mark Fulfilled</button>
+          `;
+          listEl.appendChild(div);
+        });
+      } catch (err) {
+        showAlert('Failed to load rewards: ' + err.message);
+      } finally {
+        setLoader(false);
+      }
+    }
+
+    async function fulfillReward(id) {
+      setLoader(true);
+      try {
+        const { error } = await supabase
+          .from('rewards')
+          .update({ fulfilled: true })
+          .eq('id', id);
+        if (error) throw error;
+        showAlert('Reward marked as fulfilled.', 'success');
+        loadRewards();
+      } catch (err) {
+        showAlert('Failed: ' + err.message);
+      } finally {
+        setLoader(false);
+      }
+    }
+
+    // Load rewards when tools are shown
+    const observer = new MutationObserver(() => {
+      if (document.getElementById('panel-tools').style.display === 'block') {
+        loadRewards();
+        observer.disconnect();
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  </script>
+</body>
+</html>

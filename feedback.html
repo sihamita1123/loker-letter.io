@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Feedback — Locker Letters</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <div class="loader-overlay" id="loader">
+    <div class="spinner"></div>
+    <div>Loading...</div>
+  </div>
+
+  <div class="app-container">
+
+    <header class="app-header">
+      <div class="logo">📬</div>
+      <h1>Program Feedback</h1>
+      <p>Help us improve. Your voice matters. — 2 pts</p>
+    </header>
+
+    <nav style="margin-bottom:16px; text-align:center;">
+      <a href="dashboard.html" class="btn btn-outline btn-sm" style="width:auto;">← Dashboard</a>
+    </nav>
+
+    <section class="card">
+      <form id="feedback-form">
+
+        <div class="form-group">
+          <label>How would you rate your experience with Locker Letters?</label>
+          <div class="star-rating">
+            <input type="radio" id="star5" name="rating" value="5"><label for="star5">★</label>
+            <input type="radio" id="star4" name="rating" value="4"><label for="star4">★</label>
+            <input type="radio" id="star3" name="rating" value="3"><label for="star3">★</label>
+            <input type="radio" id="star2" name="rating" value="2"><label for="star2">★</label>
+            <input type="radio" id="star1" name="rating" value="1"><label for="star1">★</label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Written Review (optional)</label>
+          <textarea id="feedback-review" rows="4" placeholder="Tell us how the program supports you..."></textarea>
+        </div>
+
+        <button class="btn btn-success" type="submit">Submit Feedback — 2 pts</button>
+
+      </form>
+    </section>
+
+    <footer class="app-footer">
+      <p>&copy; 2026 Locker Letters Initiative &bull; Powered by Supabase</p>
+    </footer>
+
+  </div>
+
+  <div id="alert-box"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-client.js"></script>
+  <script src="js/utils.js"></script>
+  <script>
+    let currentUser = null;
+    let myProfile = null;
+    const MONTH = currentMonthKey();
+
+    async function init() {
+      currentUser = await requireAuth();
+      if (!currentUser) return;
+      myProfile = await getMyProfile();
+      if (!myProfile) { showAlert('Profile not found.'); return; }
+
+      // Check if feedback already submitted this month
+      const { data: existing } = await supabase
+        .from('feedback')
+        .select('id')
+        .eq('student_id', myProfile.id)
+        .eq('month_date', MONTH)
+        .maybeSingle();
+
+      if (existing) {
+        document.getElementById('feedback-form').innerHTML = `
+          <div style="text-align:center; padding:40px 20px; color:var(--muted);">
+            <p>✅ You already submitted feedback this month (+2 pts earned).</p>
+            <p>Thank you for helping us improve!</p>
+          </div>
+        `;
+      }
+    }
+
+    document.getElementById('feedback-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const rating = document.querySelector('input[name="rating"]:checked');
+      const review = document.getElementById('feedback-review').value.trim();
+
+      if (!rating) { showAlert('Please select a star rating.'); return; }
+      if (review && containsProfanity(review)) {
+        showAlert('Please avoid inappropriate language in your review.');
+        return;
+      }
+
+      setLoader(true);
+
+      try {
+        const { error } = await supabase
+          .from('feedback')
+          .upsert({
+            student_id: myProfile.id,
+            month_date: MONTH,
+            rating: parseInt(rating.value),
+            review: review || null
+          }, { onConflict: 'student_id, month_date' });
+
+        if (error) throw error;
+
+        showAlert('Thank you! You earned 2 points for your feedback.', 'success');
+        setTimeout(() => {
+          window.location.href = 'dashboard.html';
+        }, 1200);
+      } catch (err) {
+        showAlert('Failed to submit: ' + err.message);
+      } finally {
+        setLoader(false);
+      }
+    });
+
+    init();
+  </script>
+</body>
+</html>

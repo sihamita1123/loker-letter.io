@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Settings — Locker Letters</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <div class="loader-overlay" id="loader">
+    <div class="spinner"></div>
+    <div>Loading...</div>
+  </div>
+
+  <div class="app-container">
+
+    <header class="app-header">
+      <div class="logo">⚙️</div>
+      <h1>Admin Settings</h1>
+      <p>Project lead controls — dynamic panel password &amp; school setup</p>
+    </header>
+
+    <nav style="margin-bottom:16px; text-align:center;">
+      <a href="volunteer.html" class="btn btn-outline btn-sm" style="width:auto;">← Volunteer Panel</a>
+      <a href="index.html" class="btn btn-outline btn-sm" style="width:auto;">Home</a>
+    </nav>
+
+    <div id="admin-lock" class="card volunteer-lock">
+      <div class="lock-icon">🔐</div>
+      <h2>Admin Locked</h2>
+      <p>Enter the admin password to change settings.</p>
+      <div class="form-group">
+        <label for="admin-pass">Admin Password</label>
+        <input type="password" id="admin-pass" placeholder="••••••••">
+      </div>
+      <button class="btn btn-success" onclick="unlockAdmin()">Unlock Admin</button>
+      <p style="font-size:0.85rem; color:var(--muted); margin-top:8px; text-align:center;">
+        Default password: ChangeMe123!  (Change this after first login.)
+      </p>
+    </div>
+
+    <div id="admin-tools" style="display:none;">
+
+      <section class="card">
+        <h2>🔑 Volunteer Panel Password</h2>
+        <p>This password locks the Volunteer Panel. It is sent directly to the project lead and can be updated anytime.</p>
+        <div class="form-group">
+          <label for="new-panel-pass">New Volunteer Panel Password</label>
+          <input type="password" id="new-panel-pass" placeholder="Enter new password">
+        </div>
+        <button class="btn btn-success" onclick="updatePanelPassword()">Update Password</button>
+        <div id="panel-pass-result" style="margin-top:10px;"></div>
+      </section>
+
+      <section class="card">
+        <h2>���� Schools</h2>
+        <p>Add schools so students can select theirs during sign-up (required for multi-school scaling).</p>
+        <div class="form-group">
+          <label for="school-name">School Name</label>
+          <input type="text" id="school-name" placeholder="e.g. Westwood High">
+        </div>
+        <div class="form-group">
+          <label for="school-code">School Code</label>
+          <input type="text" id="school-code" placeholder="e.g. WEST-001">
+        </div>
+        <div class="form-group">
+          <label for="school-domain">Email Domain</label>
+          <input type="text" id="school-domain" placeholder="e.g. students.westwood.ca">
+        </div>
+        <button class="btn btn-success" onclick="addSchool()">Add School</button>
+        <div id="school-result" style="margin-top:10px;"></div>
+      </section>
+
+      <section class="card">
+        <h2>📊 Program Overview</h2>
+        <div id="overview-stats" style="margin-top:12px;"></div>
+        <button class="btn btn-outline btn-sm" onclick="loadOverview()">Refresh Stats</button>
+      </section>
+
+    </div>
+
+    <footer class="app-footer">
+      <p>&copy; 2026 Locker Letters Initiative &bull; Admin — Project Lead Only</p>
+    </footer>
+
+  </div>
+
+  <div id="alert-box"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-client.js"></script>
+  <script src="js/utils.js"></script>
+  <script>
+    // ------------------------------------------------------------
+    // Admin Settings — gated by a simple password stored in admin_settings
+    // ------------------------------------------------------------
+    const ADMIN_KEY = 'admin_access_password';
+
+    function isAdminUnlocked() {
+      return localStorage.getItem(ADMIN_KEY) === 'true';
+    }
+
+    async function unlockAdmin() {
+      const password = document.getElementById('admin-pass').value;
+      if (!password) { showAlert('Please enter the admin password.'); return; }
+
+      // Verify against a stored setting (use volunteer_panel_password as shared secret, or a dedicated one)
+      const { data, error } = await supabase
+        .from('admin_settings')
+        .select('setting_value')
+        .eq('setting_key', 'volunteer_panel_password')
+        .single();
+
+      if (error || !data) { showAlert('Admin settings not configured.'); return; }
+
+      if (password !== data.setting_value) {
+        showAlert('Incorrect admin password.');
+        return;
+      }
+
+      localStorage.setItem(ADMIN_KEY, 'true');
+      document.getElementById('admin-lock').style.display = 'none';
+      document.getElementById('admin-tools').style.display = 'block';
+      loadOverview();
+    }
+
+    if (isAdminUnlocked()) {
+      document.getElementById('admin-lock').style.display = 'none';
+      document.getElementById('admin-tools').style.display = 'block';
+      loadOverview();
+    }
+
+    // ------------------------------------------------------------
+    // Update volunteer panel password
+    // ------------------------------------------------------------
+    async function updatePanelPassword() {
+      const newPass = document.getElementById('new-panel-pass').value;
+      if (!newPass || newPass.length < 4) {
+        showAlert('Password must be at least 4 characters.');
+        return;
+      }
+
+      setLoader(true);
+      try {
+        const { error } = await supabase
+          .from('admin_settings')
+          .upsert({
+            id: 1,
+            setting_key: 'volunteer_panel_password',
+            setting_value: newPass,
+            updated_at: new Date().toISOString()
+          });
+        if (error) throw error;
+
+        document.getElementById('panel-pass-result').innerHTML =
+          '<p style="color:var(--accent);">✅ Volunteer panel password updated. Send the new password to the project lead.</p>';
+        document.getElementById('new-panel-pass').value = '';
+      } catch (err) {
+        showAlert('Failed to update: ' + err.message);
+      } finally {
+        setLoader(false);
+      }
+    }
+
+    // ------------------------------------------------------------
+    // Add a school
+    // ------------------------------------------------------------
+    async function addSchool() {
+      const name = document.getElementById('school-name').value.trim();
+      const code = document.getElementById('school-code').value.trim();
+      const domain = document.getElementById('school-domain').value.trim();
+
+      if (!name || !code || !domain) { showAlert('Please fill all school fields.'); return; }
+
+      setLoader(true);
+      try {
+        const { error } = await supabase
+          .from('schools')
+          .insert({ name, code, email_domain: domain });
+        if (error) throw error;
+
+        document.getElementById('school-result').innerHTML =
+          `<p style="color:var(--accent);">✅ School "${escapeHtml(name)}" added.</p>`;
+        document.getElementById('school-name').value = '';
+        document.getElementById('school-code').value = '';
+        document.getElementById('school-domain').value = '';
+      } catch (err) {
+        showAlert('Failed to add school: ' + err.message);
+      } finally {
+        setLoader(false);
+      }
+    }
+
+    // ------------------------------------------------------------
+    // Load program overview stats
+    // ------------------------------------------------------------
+    async function loadOverview() {
+      setLoader(true);
+      try {
+        const [profiles, progress, feedback, rewards, schools] = await Promise.all([
+          supabase.from('profiles').select('id', { count: 'exact' }),
+          supabase.from('monthly_progress').select('id', { count: 'exact' }),
+          supabase.from('feedback').select('id', { count: 'exact' }),
+          supabase.from('rewards').select('id', { count: 'exact' }),
+          supabase.from('schools').select('*')
+        ]);
+
+        const statsEl = document.getElementById('overview-stats');
+        statsEl.innerHTML = `
+          <div class="points-grid" style="margin-top:12px;">
+            <div class="points-card"><div class="value">${profiles.count || 0}</div><div class="label">Registered Students</div></div>
+            <div class="points-card"><div class="value">${progress.count || 0}</div><div class="label">Monthly Task Entries</div></div>
+            <div class="points-card"><div class="value">${feedback.count || 0}</div><div class="label">Feedback Submissions</div></div>
+            <div class="points-card"><div class="value">${rewards.count || 0}</div><div class="label">Rewards Redeemed</div></div>
+          </div>
+          <h3 style="margin-top:20px;">Schools</h3>
+          <ul style="list-style:none; padding:0;">
+            ${(schools.data || []).map(s => `
+              <li style="padding:6px 0; border-bottom:1px solid var(--border);">
+                <strong>${escapeHtml(s.name)}</strong> (${s.code}) &bull; ${escapeHtml(s.email_domain)}
+              </li>
+            `).join('') || '<li style="color:var(--muted);">No schools yet.</li>'}
+          </ul>
+        `;
+      } catch (err) {
+        showAlert('Failed to load stats: ' + err.message);
+      } finally {
+        setLoader(false);
+      }
+    }
+  </script>
+</body>
+</html>

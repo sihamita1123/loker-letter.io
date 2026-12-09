@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Log In — Locker Letters</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <div class="loader-overlay" id="loader">
+    <div class="spinner"></div>
+    <div>Loading...</div>
+  </div>
+
+  <div class="app-container">
+
+    <header class="app-header">
+      <div class="logo">📬</div>
+      <h1>Log In</h1>
+      <p>Enter your locker number and personal password</p>
+    </header>
+
+    <section class="card">
+      <div class="form-group">
+        <label for="login-locker">Locker Number</label>
+        <input type="text" id="login-locker" placeholder="e.g. 524" maxlength="5">
+      </div>
+
+      <div class="form-group">
+        <label for="login-password">Password</label>
+        <input type="password" id="login-password" placeholder="••••••" minlength="4">
+      </div>
+
+      <button class="btn" onclick="studentLogin()">Sign In</button>
+
+      <p class="btn-row" style="margin-top:12px;">
+        <a href="index.html" class="btn btn-outline btn-sm">Back to Home</a>
+        <a href="signup.html" class="btn btn-outline btn-sm">Create Account</a>
+      </p>
+
+      <p style="margin-top:10px; font-size:0.85rem; color:var(--muted); text-align:center;">
+        Forgot password? Your password was created when you signed up. Contact your project lead if you need a reset.
+      </p>
+    </section>
+
+    <footer class="app-footer">
+      <p>&copy; 2026 Locker Letters Initiative &bull; Powered by Supabase</p>
+    </footer>
+
+  </div>
+
+  <div id="alert-box"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-client.js"></script>
+  <script src="js/utils.js"></script>
+  <script>
+    async function studentLogin() {
+      const locker = document.getElementById('login-locker').value.trim();
+      const password = document.getElementById('login-password').value;
+
+      if (!locker || !password) {
+        showAlert('Please enter both locker number and password.');
+        return;
+      }
+      if (!/^\d{1,5}$/.test(locker)) {
+        showAlert('Locker number must be 1–5 digits.');
+        return;
+      }
+      if (password.length < 4) {
+        showAlert('Password must be at least 4 characters.');
+        return;
+      }
+
+      setLoader(true);
+
+      try {
+        const { data: profile, error: perr } = await supabase
+          .from('profiles')
+          .select('id, email')
+          .eq('locker_number', parseInt(locker))
+          .single();
+
+        if (perr || !profile) {
+          showAlert('Invalid locker number or password.');
+          setLoader(false);
+          return;
+        }
+
+        const { error } = await supabase.auth.signInWithPassword({
+          email: profile.email,
+          password: password
+        });
+
+        if (error) throw error;
+
+        window.location.href = 'dashboard.html';
+      } catch (err) {
+        showAlert('Login failed: ' + err.message);
+      } finally {
+        setLoader(false);
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && document.activeElement.id === 'login-password') {
+        studentLogin();
+      }
+    });
+  </script>
+</body>
+</html>

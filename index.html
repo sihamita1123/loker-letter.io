@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Locker Letters Initiative</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <div class="loader-overlay" id="loader">
+    <div class="spinner"></div>
+    <div>Loading...</div>
+  </div>
+
+  <div class="app-container">
+
+    <header class="app-header">
+      <div class="logo">📬</div>
+      <h1>Locker Letters Initiative</h1>
+      <p>Student Encouragement &amp; Volunteer Leadership Program</p>
+    </header>
+
+    <!-- Student Entry -->
+    <section class="card">
+      <h2>🎓 Student Area</h2>
+      <p>Log in with your assigned locker number and personal password to set goals, earn points, and claim rewards.</p>
+
+      <div class="form-group">
+        <label for="home-locker">Locker Number</label>
+        <input type="text" id="home-locker" placeholder="e.g. 524" maxlength="5">
+      </div>
+
+      <div class="form-group">
+        <label for="home-password">Password</label>
+        <input type="password" id="home-password" placeholder="••••••" minlength="4">
+      </div>
+
+      <p class="btn-row" style="margin-bottom:8px;">
+        <button class="btn" onclick="studentLogin()">Sign In</button>
+        <a href="signup.html" class="btn btn-outline">Create Account</a>
+      </p>
+
+      <p style="margin-top:10px; font-size:0.9rem; color:var(--muted); text-align:center;">
+        Forgot password? <a href="login.html" style="color:var(--primary);">Reset here</a>
+      </p>
+    </section>
+
+    <!-- Volunteer / Staff Entry -->
+    <section class="card">
+      <h2>👥 Volunteer Panel</h2>
+      <p>Restricted area for distribution volunteers and staff. Enter the panel password to process letters, track hours, and approve rewards.</p>
+
+      <div class="form-group">
+        <label for="panel-password">Volunteer Panel Password</label>
+        <input type="password" id="panel-password" placeholder="••••••••">
+      </div>
+
+      <button class="btn btn-success" onclick="volunteerLogin()">Enter Volunteer Panel</button>
+
+      <p style="margin-top:10px; font-size:0.85rem; color:var(--muted); text-align:center;">
+        Password is updated dynamically and sent to the project lead.
+      </p>
+    </section>
+
+    <footer class="app-footer">
+      <p>&copy; 2026 Locker Letters Initiative &bull; Hosted free on GitHub Pages &bull; Powered by Supabase</p>
+    </footer>
+
+  </div>
+
+  <div id="alert-box"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-client.js"></script>
+  <script src="js/utils.js"></script>
+  <script>
+    // ------------------------------------------------------------
+    // Global helpers shared across pages
+    // ------------------------------------------------------------
+    function showAlert(msg, type = 'error') {
+      const box = document.getElementById('alert-box');
+      box.innerHTML = `<div class="alert ${type} show">${escapeHtml(msg)}</div>`;
+      setTimeout(() => box.innerHTML = '', 5000);
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function setLoader(show) {
+      document.getElementById('loader').classList.toggle('show', show);
+    }
+
+    // ------------------------------------------------------------
+    // Student Login (locker number + password)
+    // ------------------------------------------------------------
+    async function studentLogin() {
+      const locker = document.getElementById('home-locker').value.trim();
+      const password = document.getElementById('home-password').value;
+
+      if (!locker || !password) {
+        showAlert('Please enter both locker number and password.');
+        return;
+      }
+      if (!/^\d{1,5}$/.test(locker)) {
+        showAlert('Locker number must be 1–5 digits (max 8000).');
+        return;
+      }
+      if (password.length < 4) {
+        showAlert('Password must be at least 4 characters.');
+        return;
+      }
+
+      setLoader(true);
+
+      try {
+        // Look up the profile to find the linked auth email
+        const { data: profile, error: perr } = await supabase
+          .from('profiles')
+          .select('id, email')
+          .eq('locker_number', parseInt(locker))
+          .single();
+
+        if (perr || !profile) {
+          showAlert('Invalid locker number or password.');
+          setLoader(false);
+          return;
+        }
+
+        // Sign in via Supabase Auth using the profile's email
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: profile.email,
+          password: password
+        });
+
+        if (error) throw error;
+
+        // Redirect to dashboard
+        window.location.href = 'dashboard.html';
+      } catch (err) {
+        showAlert('Login failed: ' + err.message);
+      } finally {
+        setLoader(false);
+      }
+    }
+
+    // ------------------------------------------------------------
+    // Volunteer Panel Login (restricted password)
+    // ------------------------------------------------------------
+    async function volunteerLogin() {
+      const password = document.getElementById('panel-password').value;
+      if (!password) {
+        showAlert('Please enter the volunteer panel password.');
+        return;
+      }
+
+      setLoader(true);
+
+      try {
+        const { data, error } = await supabase
+          .from('admin_settings')
+          .select('setting_value')
+          .eq('setting_key', 'volunteer_panel_password')
+          .single();
+
+        if (error || !data) throw new Error('Panel password not configured.');
+
+        if (password !== data.setting_value) {
+          showAlert('Incorrect volunteer panel password.');
+          setLoader(false);
+          return;
+        }
+
+        // Simple session flag for volunteer panel
+        localStorage.setItem('volunteer_session', 'true');
+        window.location.href = 'volunteer.html';
+      } catch (err) {
+        showAlert(err.message);
+      } finally {
+        setLoader(false);
+      }
+    }
+
+    // Allow Enter key to submit
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        const active = document.activeElement;
+        if (active.id === 'home-password') studentLogin();
+        if (active.id === 'panel-password') volunteerLogin();
+      }
+    });
+  </script>
+</body>
+</html>
