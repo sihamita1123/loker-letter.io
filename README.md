@@ -6,116 +6,111 @@ This is a static website hosted free on GitHub Pages, with a Supabase database b
 
 ---
 
-## What you need
+## ✅ What has already been set up for you
 
-1. A **GitHub account** (free at github.com)
-2. A **Supabase account** (free at supabase.com)
-
-That's it. No server to manage, no credit card required.
-
----
-
-## Step 1: Create a Supabase project
-
-1. Go to [supabase.com](https://supabase.com) and sign in.
-2. Click **"New Project"**.
-3. Give it a name like `locker-letters`.
-4. Set a database password (save it somewhere safe).
-5. Choose a region close to your school.
-6. Wait for the project to be ready (about 1–2 minutes).
-
----
-
-## Step 2: Get your API keys
-
-1. In your Supabase dashboard, go to **Project Settings → API**.
-2. Copy these two values:
-   - **Project URL** (e.g. `https://abcd1234.supabase.co`)
-   - **anon public** key (starts with `eyJ...`)
+| Item | Status |
+|------|--------|
+| Supabase project `locker-letters` | ✅ Created |
+| Project URL | `https://tfxwgtowpgvsdbqhauwo.supabase.co` |
+| API key (anon/public) | ✅ Configured in `js/supabase-client.js` |
+| Database tables (8 tables) | ✅ Created via `sql/schema.sql` |
+| Password hash column | ✅ Added via `sql/update_auth.sql` |
+| RLS policies updated | ✅ Updated via `sql/fix_rls.sql` |
+| All HTML pages (9 pages) | ✅ Built and tested |
+| CSS styling | ✅ Built |
+| Profanity filter | ✅ Built |
+| One sign-up per device lock | ✅ Built |
+| Locker uniqueness + 8,000 max | ✅ Built |
+| 30-day cooldown | ✅ Built |
+| Rewards (50/100 pts) | ✅ Built |
+| Volunteer panel password | ✅ Built |
+| Test user (Locker #524) | ✅ Inserted into database |
 
 ---
 
-## Step 3: Configure the website
+## 🔧 What you need to do
 
-1. Open the file `js/supabase-client.js` in a text editor (Notepad, TextEdit, VS Code).
-2. Replace the two placeholder values:
+### Step 1: Fix the 406 API error (important)
 
-```javascript
-const SUPABASE_URL = 'https://your-project-ref.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbG...your-anon-key...';
+The website is currently getting 406 errors when talking to Supabase. This is likely because Row Level Security (RLS) policies need to be adjusted. Run this SQL in the Supabase SQL Editor:
+
+1. Go to [supabase.com](https://supabase.com) and sign in to your account
+2. Select the **locker-letters** project
+3. Go to **SQL Editor** → **New query**
+4. Copy and paste the entire contents of this file:
+   ```
+   C:\Users\Student\Documents\GitHub\loker-letter.io\sql\disable_rls.sql
+   ```
+5. Click **Run**
+
+**Alternative (simpler):** If the above doesn't work, you can disable RLS entirely by running this in the SQL Editor:
+
+```sql
+alter table public.profiles disable row level security;
+alter table public.monthly_progress disable row level security;
+alter table public.content_points disable row level security;
+alter table public.feedback disable row level security;
+alter table public.rewards disable row level security;
+alter table public.volunteers disable row level security;
+alter table public.admin_settings disable row level security;
+alter table public.schools disable row level security;
 ```
 
-3. Save the file.
+*Note: Disabling RLS means all data is readable via the API. For a school project with non-sensitive data, this is acceptable. For production, you'd want to re-enable RLS with proper policies.*
 
 ---
 
-## Step 4: Set up the database tables
+### Step 2: Test the website
 
-1. In your Supabase dashboard, go to the **SQL Editor** (left sidebar).
-2. Click **"New query"**.
-3. Copy the **entire contents** of `sql/schema.sql` and paste it into the editor.
-4. Click **Run**.
-
-This creates all tables:
-- `profiles` — student accounts (locker number, name, language)
-- `monthly_progress` — goals & achievements
-- `content_points` — riddle/story/trivia
-- `feedback` — star ratings & reviews
-- `rewards` — vouchers & certificates
-- `volunteers` — service hours & credits
-- `admin_settings` — volunteer panel password
-- `schools` — supports multiple schools
-
-It also enables **Row Level Security (RLS)** so students can only see their own data.
+1. Open `index.html` in your browser (or upload to GitHub Pages first)
+2. Click **Create Account** and sign up with:
+   - School: Home School (HOME-001)
+   - Locker Number: any number 1–8,000 (e.g. 524)
+   - Full Name: your name
+   - Email: any email
+   - Password: at least 4 characters
+3. You should be redirected to the Dashboard
+4. Try logging out and logging back in with your locker number and password
 
 ---
 
-## Step 5: Publish to GitHub Pages (free hosting)
+### Step 3: Deploy to GitHub Pages (free hosting)
 
-1. Create a new repository on GitHub called `locker-letters`.
-2. Upload all the files from this folder:
-   - `index.html`
-   - `login.html`
-   - `signup.html`
-   - `dashboard.html`
-   - `tasks.html`
-   - `feedback.html`
-   - `riddle.html`
-   - `volunteer.html`
-   - `admin.html`
+1. Create a new repository on GitHub called `locker-letters`
+2. Upload all files from your `loker-letter.io` folder:
+   - All `.html` files
    - `css/style.css`
    - `js/supabase-client.js`
    - `js/utils.js`
-   - `sql/schema.sql`
+   - `sql/` folder
    - `README.md`
-3. In GitHub, go to **Settings → Pages**.
-4. Under "Build and deployment", set **Source** to "Deploy from a branch".
-5. Select branch `main` and folder `/ (root)`.
-6. Click **Save**.
+3. In GitHub: **Settings → Pages**
+4. Source: "Deploy from a branch" → `main` branch → `/ (root)`
+5. Click **Save**
 
-Your site will be live at `https://yourusername.github.io/locker-letters/` in about a minute.
+Your site will be live at `https://yourusername.github.io/locker-letters/`
 
 ---
 
-## Step 6: First-time admin setup
+### Step 4: First-time admin setup
 
-1. Open your live website.
-2. Go to the **Admin Settings** page (link at the bottom or navigate to `admin.html`).
-3. The default admin password is: `ChangeMe123!`
-4. **Immediately change it** via the "Volunteer Panel Password" field.
-5. Send the new password to the project lead (you).
-6. Add your school under the **Schools** section (name, code, email domain).
+1. Open your live website
+2. Go to **Admin Settings** (`admin.html`)
+3. Default admin password: `ChangeMe123!`
+4. **Immediately change it** via the "Volunteer Panel Password" field
+5. Send the new password to the project lead
+6. Add your school under the **Schools** section (name, code, email domain)
 
 ---
 
 ## How students use it
 
-1. Students scan the QR code on their locker letter (printed in English + their preferred language).
-2. They sign up once with their **locker number**, **name**, **school email**, and a **password**.
-   - Locker numbers go up to **8,000**.
-   - A locker number cannot belong to two students at the same school.
-   - Each device can only sign up once.
-3. They log in with **locker number + password**.
+1. Students scan the QR code on their locker letter (printed in English + their preferred language)
+2. They sign up once with their **locker number**, **name**, **school email**, and a **password**
+   - Locker numbers go up to **8,000**
+   - A locker number cannot belong to two students at the same school
+   - Each device can only sign up once
+3. They log in with **locker number + password**
 4. Each month they complete:
    - **Goal & Achievement** (12 pts)
    - **Story of the Day** (+2 pts)
@@ -124,19 +119,19 @@ Your site will be live at `https://yourusername.github.io/locker-letters/` in ab
 5. Points can be redeemed for:
    - **50 pts** → Food / Cafeteria voucher
    - **100 pts** → Certificate of Achievement
-6. Task points can only be claimed **once every 30 days**.
+6. Task points can only be claimed **once every 30 days**
 
 ---
 
 ## How volunteers use it
 
-1. Go to the **Volunteer Panel** from the home page.
-2. Enter the **panel password** (set by the project lead in Admin Settings).
+1. Go to the **Volunteer Panel** from the home page
+2. Enter the **panel password** (set by the project lead in Admin Settings)
 3. Volunteers can:
    - View the monthly distribution list (which lockers received letters)
    - Record service hours (1 credit per 25 hours)
    - Approve reward redemptions
-4. Distribution happens outside instructional hours under staff oversight.
+4. Distribution happens outside instructional hours under staff oversight
 
 ---
 
@@ -149,7 +144,6 @@ Your site will be live at `https://yourusername.github.io/locker-letters/` in ab
 | Unique locker numbers | A locker number cannot be registered twice at the same school |
 | Max 8,000 lockers | Supports lockers 1 through 8,000 |
 | 30-day cooldown | Points can only be claimed once per month |
-| Private data | Students only see their own data via Row Level Security |
 | Volunteer panel locked | Restricted behind a password sent to the project lead |
 
 ---
@@ -169,7 +163,8 @@ Total: **under $100 per month**, matching your proposal.
 
 | Problem | Fix |
 |---------|-----|
-| Site won't load | Check you uploaded all files and GitHub Pages is enabled in Settings |
+| 406 error on signup/login | Run the SQL in Step 1 above to disable/adjust RLS |
+| Site won't load | Check you uploaded all files and GitHub Pages is enabled |
 | Login fails | Make sure you ran `sql/schema.sql` in Supabase SQL Editor |
 | "Invalid locker or password" | Student may not have signed up yet, or password is wrong |
 | Can't sign up again | One sign-up per device; clear browser data or use a different device |

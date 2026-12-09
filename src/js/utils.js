@@ -1,5 +1,6 @@
 // ============================================================================
 // Locker Letters — Shared Utilities
+// Database-based authentication (no Supabase Auth email confirmation needed)
 // ============================================================================
 
 // Profanity filter used across name, review, achievement, and goal fields
@@ -33,23 +34,45 @@ function setLoader(show) {
   if (el) el.classList.toggle('show', show);
 }
 
+// ------------------------------------------------------------
+// Database-based session management
+// ------------------------------------------------------------
+function getSession() {
+  const raw = localStorage.getItem('ll_session');
+  if (!raw) return null;
+  try { return JSON.parse(raw); } catch { return null; }
+}
+
+function setSession(user) {
+  localStorage.setItem('ll_session', JSON.stringify(user));
+}
+
+function clearSession() {
+  localStorage.removeItem('ll_session');
+}
+
 // Ensure user is authenticated; redirect to login if not
 async function requireAuth() {
-  const { data } = await supabase.auth.getUser();
-  if (!data.user) {
+  const user = getSession();
+  if (!user) {
     window.location.href = 'login.html';
     return null;
   }
-  return data.user;
+  return user;
 }
 
-// Get the current logged-in profile
+// Get the current logged-in profile from session + database
 async function getMyProfile() {
+  const session = getSession();
+  if (!session) return null;
+
+  // Verify the session is still valid by checking the database
   const { data, error } = await supabase
     .from('profiles')
     .select('*, schools(name, code, email_domain)')
-    .eq('id', (await supabase.auth.getUser()).data.user.id)
+    .eq('id', session.id)
     .single();
+
   if (error || !data) return null;
   return data;
 }

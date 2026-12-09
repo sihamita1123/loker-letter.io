@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Log In — Locker Letters</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="../src/css/style.css">
 </head>
 <body>
 
@@ -40,7 +40,7 @@
       </p>
 
       <p style="margin-top:10px; font-size:0.85rem; color:var(--muted); text-align:center;">
-        Forgot password? Your password was created when you signed up. Contact your project lead if you need a reset.
+        Forgot password? Contact your project lead or teacher for a reset.
       </p>
     </section>
 
@@ -53,9 +53,27 @@
   <div id="alert-box"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/supabase-client.js"></script>
-  <script src="js/utils.js"></script>
+  <script src="../src/js/supabase-client.js"></script>
+  <script src="../src/js/utils.js"></script>
+  <script src="../src/js/auth.js"></script>
+  <script src="../src/js/tasks.js"></script>
+  <script src="../src/js/rewards.js"></script>
+  <script src="../src/js/navigation.js"></script>
   <script>
+    // ------------------------------------------------------------
+    // Password hashing (SHA-256) — must match signup.html
+    // ------------------------------------------------------------
+    async function hashPassword(password) {
+      const encoder = new TextEncoder();
+      const data = encoder.encode(password);
+      const hash = await crypto.subtle.digest('SHA-256', data);
+      const array = Array.from(new Uint8Array(hash));
+      return array.map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    // ------------------------------------------------------------
+    // Student Login — database-based authentication
+    // ------------------------------------------------------------
     async function studentLogin() {
       const locker = document.getElementById('login-locker').value.trim();
       const password = document.getElementById('login-password').value;
@@ -76,25 +94,34 @@
       setLoader(true);
 
       try {
-        const { data: profile, error: perr } = await supabase
+        // Hash the password the same way as signup
+        const passwordHash = await hashPassword(password);
+
+        // Look up the profile by locker number and verify password hash
+        const { data: profile, error } = await supabase
           .from('profiles')
-          .select('id, email')
+          .select('*, schools(name, code, email_domain)')
           .eq('locker_number', parseInt(locker))
+          .eq('password_hash', passwordHash)
           .single();
 
-        if (perr || !profile) {
+        if (error || !profile) {
           showAlert('Invalid locker number or password.');
           setLoader(false);
           return;
         }
 
-        const { error } = await supabase.auth.signInWithPassword({
-          email: profile.email,
-          password: password
-        });
+        // Store session locally
+        localStorage.setItem('ll_session', JSON.stringify({
+          id: profile.id,
+          locker_number: profile.locker_number,
+          full_name: profile.full_name,
+          school_id: profile.school_id,
+          preferred_language: profile.preferred_language,
+          email: profile.email
+        }));
 
-        if (error) throw error;
-
+        // Redirect to dashboard
         window.location.href = 'dashboard.html';
       } catch (err) {
         showAlert('Login failed: ' + err.message);

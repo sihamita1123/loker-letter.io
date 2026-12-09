@@ -9,11 +9,12 @@
 // using Row Level Security (RLS) to keep student data private.
 // ============================================================================
 
-const SUPABASE_URL = 'YOUR_SUPABASE_PROJECT_URL';   // e.g. https://abcd1234.supabase.co
-const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY'; // starts with eyJhbG...
+const SUPABASE_URL = 'https://tfxwgtowpgvsdbqhauwo.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_AqE63N8vJSEgTlLt66Lr2w_P7ZZjt3U';
 
 // Initialize Supabase client (available globally as `supabase`)
-const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+// The CDN script tag above already loads the supabase global; we assign to it here.
+window.supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 // Helper: build the auth email from a locker number + school domain
 function lockerToEmail(lockerNumber, domain) {
