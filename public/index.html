@@ -1,75 +1,165 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Locker Letters Initiative</title>
-  <link rel="stylesheet" href="../src/css/style.css">
+  <meta name="theme-color" content="#0b0c0f">
+  <meta name="description" content="Locker Letters connects encouraging monthly letters with student goals, activities, rewards, and volunteer leadership.">
+  <title>Locker Letters — A little encouragement, every month</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem('theme') || 'dark';</script>
+  <link rel="stylesheet" href="../src/css/variables.css">
+  <link rel="stylesheet" href="../src/css/components.css">
 </head>
-<body>
+<body data-page="home">
+  <a class="skip-link" href="#main-content">Skip to content</a>
 
-  <div class="loader-overlay" id="loader">
-    <div class="spinner"></div>
-    <div>Loading...</div>
-  </div>
+  <nav class="top-nav" aria-label="Main navigation">
+    <a class="nav-brand" href="index.html" aria-label="Locker Letters home">
+      <span class="brand-mark"><span class="material-symbols-outlined icon">mail</span></span>
+      <span class="brand-name">Locker Letters</span>
+    </a>
+    <div class="nav-links">
+      <a class="nav-link" href="#how-it-works">How it works</a>
+      <a class="nav-link" href="#monthly-letter">The monthly letter</a>
+      <a class="nav-link" href="volunteer.html">Volunteers</a>
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch color theme">
+        <span class="material-symbols-outlined icon" data-theme-icon>light_mode</span>
+      </button>
+      <a class="nav-link nav-cta" href="login.html">Sign in</a>
+    </div>
+  </nav>
 
-  <div class="app-container">
-
-    <header class="app-header">
-      <div class="logo">📬</div>
-      <h1>Locker Letters Initiative</h1>
-      <p>Student Encouragement &amp; Volunteer Leadership Program</p>
-    </header>
-
-    <!-- Student Entry -->
-    <section class="card">
-      <h2>🎓 Student Area</h2>
-      <p>Log in with your assigned locker number and personal password to set goals, earn points, and claim rewards.</p>
-
-      <div class="form-group">
-        <label for="home-locker">Locker Number</label>
-        <input type="text" id="home-locker" placeholder="e.g. 524" maxlength="5">
+  <main id="main-content" class="container">
+    <section class="home-hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <h1 id="hero-title">A little letter.<br><span>A brighter month.</span></h1>
+        <p class="hero-subtitle">Encouraging letters arrive in your locker in your preferred language. Scan, make the month your own, and turn small moments into momentum.</p>
+        <div class="hero-actions">
+          <a class="btn btn-lg" href="signup.html">Create student account <span class="material-symbols-outlined icon icon-sm">arrow_forward</span></a>
+          <a class="btn btn-lg btn-outline" href="login.html">I already have an account</a>
+        </div>
+        <p class="hero-assurance"><span class="material-symbols-outlined icon icon-sm icon-primary">language</span> Available in 11 languages, including Indigenous language options.</p>
       </div>
 
-      <div class="form-group">
-        <label for="home-password">Password</label>
-        <input type="password" id="home-password" placeholder="••••••" minlength="4">
-      </div>
+      <article class="letter-pass" aria-label="Interactive preview of a monthly Locker Letter">
+        <header class="letter-pass-header">
+          <div class="letter-pass-title"><span class="material-symbols-outlined icon icon-primary">drafts</span> This month’s letter</div>
+          <span class="pass-month" id="letter-month">Monthly edition</span>
+        </header>
 
-      <p class="btn-row" style="margin-bottom:8px;">
-        <button class="btn" onclick="studentLogin()">Sign In</button>
-        <a href="signup.html" class="btn btn-outline">Create Account</a>
-      </p>
+        <div class="letter-message" id="activity-preview" aria-live="polite">
+          <blockquote id="preview-title">“Every small act of kindness makes someone’s day brighter. You matter.”</blockquote>
+          <p id="preview-copy">Choose an activity below to preview your monthly rhythm.</p>
+        </div>
 
-      <p style="margin-top:10px; font-size:0.9rem; color:var(--muted); text-align:center;">
-        Forgot password? <a href="login.html" style="color:var(--primary);">Reset here</a>
-      </p>
+        <div class="month-route" aria-label="Preview monthly activities">
+          <button class="route-step" type="button" data-activity="goal" aria-pressed="false">
+            <span class="route-icon"><span class="material-symbols-outlined icon">task_alt</span></span>
+            <span class="route-label"><strong>Goal &amp; achievement</strong><span>Reflect and look ahead</span></span>
+            <span class="route-points">12 pts</span>
+          </button>
+          <button class="route-step" type="button" data-activity="story" aria-pressed="false">
+            <span class="route-icon"><span class="material-symbols-outlined icon">auto_stories</span></span>
+            <span class="route-label"><strong>Story of the day</strong><span>A moment of encouragement</span></span>
+            <span class="route-points">2 pts</span>
+          </button>
+          <button class="route-step" type="button" data-activity="riddle" aria-pressed="false">
+            <span class="route-icon"><span class="material-symbols-outlined icon">lightbulb</span></span>
+            <span class="route-label"><strong>Two-minute riddle</strong><span>A quick mental reset</span></span>
+            <span class="route-points">6 pts</span>
+          </button>
+          <button class="route-step" type="button" data-activity="feedback" aria-pressed="false">
+            <span class="route-icon"><span class="material-symbols-outlined icon">rate_review</span></span>
+            <span class="route-label"><strong>Program feedback</strong><span>Make your voice count</span></span>
+            <span class="route-points">2 pts</span>
+          </button>
+        </div>
+
+        <footer class="letter-pass-footer">
+          <strong id="preview-points">22 points in the monthly mix</strong>
+          <a href="signup.html">Start your month <span class="material-symbols-outlined icon icon-sm">arrow_forward</span></a>
+        </footer>
+      </article>
     </section>
 
-    <!-- Volunteer / Staff Entry -->
-    <section class="card">
-      <h2>👥 Volunteer Panel</h2>
-      <p>Restricted area for distribution volunteers and staff. Enter the panel password to process letters, track hours, and approve rewards.</p>
-
-      <div class="form-group">
-        <label for="panel-password">Volunteer Panel Password</label>
-        <input type="password" id="panel-password" placeholder="••••••••">
+    <section class="home-section" id="how-it-works" aria-labelledby="journey-title">
+      <div class="section-heading">
+        <h2 id="journey-title">From your locker to a little momentum.</h2>
+        <p>One clear path connects the physical letter to a simple digital experience.</p>
       </div>
-
-      <button class="btn btn-success" onclick="volunteerLogin()">Enter Volunteer Panel</button>
-
-      <p style="margin-top:10px; font-size:0.85rem; color:var(--muted); text-align:center;">
-        Password is updated dynamically and sent to the project lead.
-      </p>
+      <ol class="journey-rail">
+        <li class="journey-step">
+          <span class="material-symbols-outlined icon icon-lg">inventory_2</span>
+          <h3>Find your letter</h3>
+          <p>Volunteers place an encouraging letter in your locker each month.</p>
+        </li>
+        <li class="journey-step">
+          <span class="material-symbols-outlined icon icon-lg">qr_code_2</span>
+          <h3>Scan and join</h3>
+          <p>Use the QR code, select your school, and register your locker number.</p>
+        </li>
+        <li class="journey-step">
+          <span class="material-symbols-outlined icon icon-lg">edit_note</span>
+          <h3>Make it yours</h3>
+          <p>Set a goal, read the story, try the riddle, and share your feedback.</p>
+        </li>
+        <li class="journey-step">
+          <span class="material-symbols-outlined icon icon-lg">workspace_premium</span>
+          <h3>Mark the moment</h3>
+          <p>Earn points toward a cafeteria voucher or certificate of achievement.</p>
+        </li>
+      </ol>
     </section>
 
-    <footer class="app-footer">
-      <p>&copy; 2026 Locker Letters Initiative &bull; Hosted free on GitHub Pages &bull; Powered by Supabase</p>
-    </footer>
+    <section class="home-section letter-feature" id="monthly-letter" aria-labelledby="monthly-title">
+      <div class="paper-note">
+        <span class="material-symbols-outlined icon icon-lg">format_quote</span>
+        <blockquote id="monthly-title">Small encouragement.<br>A steady rhythm.<br>A reminder that you belong.</blockquote>
+        <p>Locker Letters · Delivered in your preferred language</p>
+      </div>
+      <div>
+        <div class="section-heading">
+          <h2>A month with just enough structure.</h2>
+          <p>Four meaningful activities keep participation approachable while giving every student a way to contribute.</p>
+        </div>
+        <ul class="activity-ledger">
+          <li><span class="material-symbols-outlined icon">task_alt</span><div><h3>Notice your progress</h3><p>Record an achievement and choose your next goal.</p></div><span class="activity-points">12 points</span></li>
+          <li><span class="material-symbols-outlined icon">auto_stories</span><div><h3>Take a thoughtful pause</h3><p>Read the encouraging story of the day.</p></div><span class="activity-points">2 points</span></li>
+          <li><span class="material-symbols-outlined icon">lightbulb</span><div><h3>Stretch your thinking</h3><p>Solve a new two-minute riddle challenge.</p></div><span class="activity-points">6 points</span></li>
+          <li><span class="material-symbols-outlined icon">rate_review</span><div><h3>Shape what comes next</h3><p>Rate the program and leave constructive feedback.</p></div><span class="activity-points">2 points</span></li>
+        </ul>
+      </div>
+    </section>
 
-  </div>
+    <section class="community-band" aria-labelledby="community-title">
+      <div>
+        <h2 id="community-title">Behind every letter is a student leader.</h2>
+        <p>Volunteers coordinate monthly distribution, document service hours, and help turn student points into real recognition.</p>
+      </div>
+      <div class="community-actions">
+        <a class="btn btn-lg" href="volunteer.html">Open volunteer panel <span class="material-symbols-outlined icon icon-sm">arrow_forward</span></a>
+        <a class="btn btn-lg btn-outline" href="admin.html">Project lead settings</a>
+      </div>
+    </section>
+
+    <section class="closing-cta" aria-labelledby="closing-title">
+      <h2 id="closing-title">Your next encouraging month starts here.</h2>
+      <p>Create your student account and make this month’s letter your own.</p>
+      <div class="btn-row">
+        <a class="btn btn-lg" href="signup.html">Create student account <span class="material-symbols-outlined icon icon-sm">arrow_forward</span></a>
+        <a class="btn btn-lg btn-outline" href="login.html">Sign in</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer container">
+    <span>© 2026 Locker Letters Initiative · Student encouragement &amp; volunteer leadership</span>
+    <div class="footer-links"><a href="volunteer.html">Volunteers</a><a href="admin.html">Project leads</a></div>
+  </footer>
 
   <div id="alert-box"></div>
+  <div class="toast-container" id="toast-container"></div>
+  <div class="loader-overlay" id="loader" aria-hidden="true"><div class="loader-bar"><span class="loader-indicator"></span><span>Just a moment…</span></div></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../src/js/supabase-client.js"></script>
@@ -79,123 +169,31 @@
   <script src="../src/js/rewards.js"></script>
   <script src="../src/js/navigation.js"></script>
   <script>
-    // ------------------------------------------------------------
-    // Global helpers shared across pages
-    // ------------------------------------------------------------
-    function showAlert(msg, type = 'error') {
-      const box = document.getElementById('alert-box');
-      box.innerHTML = `<div class="alert ${type} show">${escapeHtml(msg)}</div>`;
-      setTimeout(() => box.innerHTML = '', 5000);
-    }
+    (() => {
+      const activities = {
+        goal: { title: 'Notice how far you’ve come.', copy: 'Record one achievement, then choose a goal that feels meaningful for next month.', points: 'Worth 12 points', icon: 'task_alt' },
+        story: { title: '“Every small act of kindness makes someone’s day brighter.”', copy: 'Take a quiet moment with the monthly encouraging story.', points: 'Worth 2 points', icon: 'auto_stories' },
+        riddle: { title: 'Two minutes. One fresh perspective.', copy: 'Try a short riddle challenge and give your mind a different kind of workout.', points: 'Worth 6 points', icon: 'lightbulb' },
+        feedback: { title: 'Your voice shapes the next letter.', copy: 'Rate the program and share what would make it more useful for you.', points: 'Worth 2 points', icon: 'rate_review' }
+      };
+      const buttons = [...document.querySelectorAll('[data-activity]')];
+      const preview = document.getElementById('activity-preview');
+      document.getElementById('letter-month').textContent = new Date().toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
 
-    function escapeHtml(text) {
-      const div = document.createElement('div');
-      div.textContent = text;
-      return div.innerHTML;
-    }
-
-    function setLoader(show) {
-      document.getElementById('loader').classList.toggle('show', show);
-    }
-
-    // ------------------------------------------------------------
-    // Student Login (locker number + password)
-    // ------------------------------------------------------------
-    async function studentLogin() {
-      const locker = document.getElementById('home-locker').value.trim();
-      const password = document.getElementById('home-password').value;
-
-      if (!locker || !password) {
-        showAlert('Please enter both locker number and password.');
-        return;
-      }
-      if (!/^\d{1,5}$/.test(locker)) {
-        showAlert('Locker number must be 1–5 digits (max 8000).');
-        return;
-      }
-      if (password.length < 4) {
-        showAlert('Password must be at least 4 characters.');
-        return;
-      }
-
-      setLoader(true);
-
-      try {
-        // Look up the profile to find the linked auth email
-        const { data: profile, error: perr } = await supabase
-          .from('profiles')
-          .select('id, email')
-          .eq('locker_number', parseInt(locker))
-          .single();
-
-        if (perr || !profile) {
-          showAlert('Invalid locker number or password.');
-          setLoader(false);
-          return;
+      buttons.forEach(button => button.addEventListener('click', () => {
+        const activity = activities[button.dataset.activity];
+        buttons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+        document.getElementById('preview-title').textContent = activity.title;
+        document.getElementById('preview-copy').textContent = activity.copy;
+        document.getElementById('preview-points').textContent = activity.points;
+        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          preview.animate([
+            { opacity: 0.35, transform: 'translateY(5px)' },
+            { opacity: 1, transform: 'translateY(0)' }
+          ], { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
         }
-
-        // Sign in via Supabase Auth using the profile's email
-        const { data, error } = await supabase.auth.signInWithPassword({
-          email: profile.email,
-          password: password
-        });
-
-        if (error) throw error;
-
-        // Redirect to dashboard
-        window.location.href = 'dashboard.html';
-      } catch (err) {
-        showAlert('Login failed: ' + err.message);
-      } finally {
-        setLoader(false);
-      }
-    }
-
-    // ------------------------------------------------------------
-    // Volunteer Panel Login (restricted password)
-    // ------------------------------------------------------------
-    async function volunteerLogin() {
-      const password = document.getElementById('panel-password').value;
-      if (!password) {
-        showAlert('Please enter the volunteer panel password.');
-        return;
-      }
-
-      setLoader(true);
-
-      try {
-        const { data, error } = await supabase
-          .from('admin_settings')
-          .select('setting_value')
-          .eq('setting_key', 'volunteer_panel_password')
-          .single();
-
-        if (error || !data) throw new Error('Panel password not configured.');
-
-        if (password !== data.setting_value) {
-          showAlert('Incorrect volunteer panel password.');
-          setLoader(false);
-          return;
-        }
-
-        // Simple session flag for volunteer panel
-        localStorage.setItem('volunteer_session', 'true');
-        window.location.href = 'volunteer.html';
-      } catch (err) {
-        showAlert(err.message);
-      } finally {
-        setLoader(false);
-      }
-    }
-
-    // Allow Enter key to submit
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        const active = document.activeElement;
-        if (active.id === 'home-password') studentLogin();
-        if (active.id === 'panel-password') volunteerLogin();
-      }
-    });
+      }));
+    })();
   </script>
 </body>
 </html>

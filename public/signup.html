@@ -1,318 +1,184 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sign Up — Locker Letters</title>
-  <link rel="stylesheet" href="../src/css/style.css">
+  <meta name="theme-color" content="#0b0c0f">
+  <meta name="description" content="Create your Locker Letters student account and begin this month's activities.">
+  <title>Create account — Locker Letters</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem('theme') || 'dark';</script>
+  <link rel="stylesheet" href="../src/css/variables.css">
+  <link rel="stylesheet" href="../src/css/components.css">
 </head>
-<body>
+<body data-page="signup">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <nav class="top-nav" aria-label="Main navigation">
+    <a class="nav-brand" href="index.html"><span class="brand-mark"><span class="material-symbols-outlined icon">mail</span></span><span class="brand-name">Locker Letters</span></a>
+    <div class="nav-links">
+      <a class="nav-link always-visible" href="index.html">Home</a>
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch color theme"><span class="material-symbols-outlined icon" data-theme-icon>light_mode</span></button>
+      <a class="nav-link nav-cta" href="login.html">Sign in</a>
+    </div>
+  </nav>
 
-  <div class="loader-overlay" id="loader">
-    <div class="spinner"></div>
-    <div>Loading...</div>
-  </div>
-
-  <div class="app-container">
-
-    <header class="app-header">
-      <div class="logo">📬</div>
-      <h1>Create Account</h1>
-      <p>Join the Locker Letters Initiative</p>
-    </header>
-
-    <section class="card">
-      <form id="signup-form">
-
-        <div class="form-group">
-          <label for="signup-school">Your School</label>
-          <select id="signup-school" required>
-            <option value="">Select your school</option>
-            <option value="HOME-001">Home School (HOME-001)</option>
-            <!-- More schools can be added by the teacher in Supabase -->
-          </select>
-          <p style="font-size:0.8rem; color:var(--muted);">If your school is not listed, ask your teacher to add it.</p>
-        </div>
-
-        <div class="form-group">
-          <label for="signup-locker">Locker Number</label>
-          <input type="text" id="signup-locker" placeholder="e.g. 524" maxlength="5" required>
-          <p style="font-size:0.8rem; color:var(--muted);">Must be between 1 and 8,000. Cannot belong to another student at your school.</p>
-        </div>
-
-        <div class="form-group">
-          <label for="signup-name">Full Name</label>
-          <input type="text" id="signup-name" placeholder="Siham Cabdiraxmaan" required>
-        </div>
-
-        <div class="form-group">
-          <label for="signup-email">School Email</label>
-          <input type="email" id="signup-email" placeholder="name@store-ep.sb.ca" required>
-        </div>
-
-        <div class="form-group">
-          <label for="signup-password">Create a Password</label>
-          <input type="password" id="signup-password" placeholder="at least 4 characters" minlength="4" required>
-        </div>
-
-        <div class="form-group">
-          <label>Preferred Language</label>
-          <div class="language-list" id="language-list">
-            <!-- Populated by JS -->
-          </div>
-        </div>
-
-        <div id="device-warning" style="display:none; margin-top:10px; padding:12px; background:#fff3cd; border:1px solid #ffecb5; border-radius:8px; font-size:0.9rem; color:#856404;">
-          ⚠️ You have already signed up on this device. Each device is allowed one sign-up.
-        </div>
-
-        <button class="btn btn-success" type="submit" id="signup-btn">Continue</button>
-
-        <p class="btn-row" style="margin-top:12px;">
-          <a href="index.html" class="btn btn-outline btn-sm">Back to Home</a>
-          <a href="login.html" class="btn btn-outline btn-sm">Already have an account?</a>
-        </p>
-
-      </form>
+  <main id="main-content" class="auth-layout">
+    <section class="auth-intro" aria-labelledby="join-title">
+      <div>
+        <span class="material-symbols-outlined icon icon-lg">mark_email_unread</span>
+        <h1 id="join-title" style="margin-top:24px;">Make this letter<br>your own.</h1>
+        <p>Your locker number connects the physical letter to your personal monthly space.</p>
+        <ul class="auth-intro-points">
+          <li><span class="material-symbols-outlined icon icon-sm">check_circle</span> Register in a few steps</li>
+          <li><span class="material-symbols-outlined icon icon-sm">check_circle</span> Choose your language</li>
+          <li><span class="material-symbols-outlined icon icon-sm">check_circle</span> Start at your own pace</li>
+        </ul>
+      </div>
+      <p class="auth-intro-note">Locker numbers stay unique within each school. Ask your teacher if your school is not listed.</p>
     </section>
 
-    <footer class="app-footer">
-      <p>&copy; 2026 Locker Letters Initiative &bull; Powered by Supabase</p>
-    </footer>
+    <section class="auth-panel" aria-labelledby="signup-title">
+      <header class="auth-panel-header">
+        <h2 id="signup-title">Create student account</h2>
+        <p>Use the details from your locker letter and school account.</p>
+      </header>
+      <form id="signup-form">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="signup-school">Your school</label>
+            <div class="select-wrapper"><select id="signup-school" required><option value="HOME-001" data-id="1">Home School (HOME-001)</option></select></div>
+          </div>
+          <div class="form-group">
+            <label for="signup-locker">Locker number</label>
+            <input type="text" id="signup-locker" inputmode="numeric" autocomplete="username" placeholder="1–8,000" maxlength="5" required>
+            <div class="field-status" id="locker-status" aria-live="polite"></div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="signup-name">Full name</label>
+          <input type="text" id="signup-name" autocomplete="name" placeholder="Your full name" maxlength="100" required>
+        </div>
+        <div class="form-group">
+          <label for="signup-email">School email</label>
+          <input type="email" id="signup-email" autocomplete="email" placeholder="name@school.ca" maxlength="254" required>
+        </div>
+        <div class="form-group">
+          <label for="signup-password">Create a password</label>
+          <input type="password" id="signup-password" autocomplete="new-password" placeholder="At least 4 characters" minlength="4" required>
+        </div>
+        <fieldset class="form-group" style="border:0;">
+          <legend style="margin-bottom:8px;font-size:0.78125rem;font-weight:700;">Preferred language</legend>
+          <div class="language-list" id="language-list"></div>
+        </fieldset>
+        <div class="notice warning" id="device-warning" hidden>
+          <span class="material-symbols-outlined icon icon-sm">lock</span>
+          <span>An account was already created on this device. Sign in instead, or ask your project lead for help.</span>
+        </div>
+        <button class="btn btn-success btn-full btn-lg" type="submit" id="signup-button">Create my account <span class="material-symbols-outlined icon icon-sm">arrow_forward</span></button>
+      </form>
+      <p class="auth-switch">Already registered? <a href="login.html">Sign in to your account</a>.</p>
+    </section>
+  </main>
 
-  </div>
-
-  <div id="alert-box"></div>
-
+  <div id="alert-box"></div><div class="toast-container" id="toast-container"></div>
+  <div class="loader-overlay" id="loader" aria-hidden="true"><div class="loader-bar"><span class="loader-indicator"></span><span>Just a moment…</span></div></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="../src/js/supabase-client.js"></script>
-  <script src="../src/js/utils.js"></script>
-  <script src="../src/js/auth.js"></script>
-  <script src="../src/js/tasks.js"></script>
-  <script src="../src/js/rewards.js"></script>
-  <script src="../src/js/navigation.js"></script>
+  <script src="../src/js/supabase-client.js"></script><script src="../src/js/utils.js"></script><script src="../src/js/auth.js"></script><script src="../src/js/tasks.js"></script><script src="../src/js/rewards.js"></script><script src="../src/js/navigation.js"></script>
   <script>
-    // ------------------------------------------------------------
-    // Supported languages (matches wireframe Image 1)
-    // ------------------------------------------------------------
-    const LANGUAGES = [
-      { name: 'English', code: 'en' },
-      { name: 'French', code: 'fr' },
-      { name: 'German', code: 'de' },
-      { name: 'Somali', code: 'so' },
-      { name: 'Dutch', code: 'nl' },
-      { name: 'Arabic', code: 'ar' },
-      { name: 'Mandarin', code: 'zh' },
-      { name: 'Spanish', code: 'es' },
-      { name: 'Cree (Indigenous)', code: 'cr' },
-      { name: 'Inuktitut (Indigenous)', code: 'iu' },
-      { name: 'Ojibwe (Indigenous)', code: 'oj' }
-    ];
-
-    let selectedLanguage = 'English';
-
-    function renderLanguages() {
-      const container = document.getElementById('language-list');
-      container.innerHTML = LANGUAGES.map(lang => `
-        <label class="lang-option${lang.name === selectedLanguage ? ' selected' : ''}" onclick="selectLanguage('${lang.name}')">
-          <input type="radio" name="language" value="${lang.name}" ${lang.name === selectedLanguage ? 'checked' : ''} style="display:none;">
-          <span class="lang-name">${lang.name}</span>
-          <span class="lang-code">(${lang.code})</span>
-        </label>
-      `).join('');
-    }
-
-    function selectLanguage(name) {
-      selectedLanguage = name;
-      renderLanguages();
-    }
-
-    // ------------------------------------------------------------
-    // Device sign-up lock (one sign-up per device)
-    // ------------------------------------------------------------
-    function checkDeviceLock() {
-      if (localStorage.getItem('ll_signed_up_device') === 'true') {
-        document.getElementById('device-warning').style.display = 'block';
-        document.getElementById('signup-btn').disabled = true;
-      }
-    }
-
-    // ------------------------------------------------------------
-    // Locker number uniqueness check
-    // ------------------------------------------------------------
-    let lockerCheckTimeout;
-    const lockerInput = document.getElementById('signup-locker');
-    const lockerStatus = document.createElement('div');
-    lockerStatus.style.fontSize = '0.8rem';
-    lockerStatus.style.marginTop = '4px';
-    lockerInput.parentNode.appendChild(lockerStatus);
-
-    lockerInput.addEventListener('input', () => {
-      clearTimeout(lockerCheckTimeout);
-      const val = lockerInput.value.trim();
-      if (!/^\d{1,5}$/.test(val) || parseInt(val) > 8000 || parseInt(val) < 1) {
-        lockerStatus.textContent = '';
-        lockerStatus.style.color = '';
-        return;
-      }
-      lockerCheckTimeout = setTimeout(async () => {
-        const school = document.getElementById('signup-school').value;
-        if (!school) return;
-        const { data, error } = await supabase
-          .from('profiles')
-          .select('locker_number')
-          .eq('locker_number', parseInt(val))
-          .eq('school_id', parseInt(school.split('-')[1] || 1))
-          .limit(1);
-        if (error) {
-          lockerStatus.textContent = 'Error checking locker.';
-          lockerStatus.style.color = 'var(--danger)';
-          return;
-        }
-        if (data && data.length > 0) {
-          lockerStatus.textContent = '⚠️ This locker number already belongs to someone at your school.';
-          lockerStatus.style.color = 'var(--danger)';
-        } else {
-          lockerStatus.textContent = '✅ Locker number available.';
-          lockerStatus.style.color = 'var(--accent)';
-        }
-      }, 400);
-    });
-
-    // ------------------------------------------------------------
-    // Password hashing (SHA-256)
-    // ------------------------------------------------------------
-    async function hashPassword(password) {
-      const encoder = new TextEncoder();
-      const data = encoder.encode(password);
-      const hash = await crypto.subtle.digest('SHA-256', data);
-      const array = Array.from(new Uint8Array(hash));
-      return array.map(b => b.toString(16).padStart(2, '0')).join('');
-    }
-
-    // ------------------------------------------------------------
-    // Sign up — database-based authentication (no email confirmation needed)
-    // ------------------------------------------------------------
-    document.getElementById('signup-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-
-      const schoolCode = document.getElementById('signup-school').value;
-      const locker = document.getElementById('signup-locker').value.trim();
-      const name = document.getElementById('signup-name').value.trim();
-      const email = document.getElementById('signup-email').value.trim();
-      const password = document.getElementById('signup-password').value;
-
-      // Validations
-      if (!schoolCode) { showAlert('Please select your school.'); return; }
-      if (!/^\d{1,5}$/.test(locker) || parseInt(locker) > 8000 || parseInt(locker) < 1) {
-        showAlert('Locker number must be between 1 and 8,000.');
-        return;
-      }
-      if (!name) { showAlert('Please enter your full name.'); return; }
-      if (!email) { showAlert('Please enter your email.'); return; }
-      if (password.length < 4) { showAlert('Password must be at least 4 characters.'); return; }
-      if (localStorage.getItem('ll_signed_up_device') === 'true') {
-        showAlert('One sign-up per device allowed.');
-        return;
-      }
-
-      // Profanity check on name
-      if (containsProfanity(name)) {
-        showAlert('Name contains inappropriate language.');
-        return;
-      }
-
-      setLoader(true);
-
-      try {
-        // Resolve school id from code
-        const { data: school, error: serr } = await supabase
-          .from('schools')
-          .select('id, email_domain')
-          .eq('code', schoolCode)
-          .single();
-        if (serr || !school) throw new Error('School not found.');
-
-        // Check locker uniqueness server-side
-        const { data: existing } = await supabase
-          .from('profiles')
-          .select('locker_number')
-          .eq('locker_number', parseInt(locker))
-          .eq('school_id', school.id)
-          .limit(1);
-        if (existing && existing.length > 0) {
-          showAlert('This locker number already belongs to someone at your school.');
-          setLoader(false);
-          return;
-        }
-
-        // Hash the password client-side
-        const passwordHash = await hashPassword(password);
-
-        // Generate a random UUID for the profile id (no Supabase Auth needed)
-        const profileId = crypto.randomUUID();
-
-        // Create profile row directly in database
-        const { error: pErr } = await supabase
-          .from('profiles')
-          .insert({
-            id: profileId,
-            locker_number: parseInt(locker),
-            school_id: school.id,
-            full_name: name,
-            email: email,
-            password_hash: passwordHash,
-            preferred_language: selectedLanguage
-          });
-
-        if (pErr) throw pErr;
-
-        // Mark device as used (one sign-up per device)
-        localStorage.setItem('ll_signed_up_device', 'true');
-
-        // Store session locally
-        localStorage.setItem('ll_session', JSON.stringify({
-          id: profileId,
-          locker_number: parseInt(locker),
-          full_name: name,
-          school_id: school.id,
-          preferred_language: selectedLanguage,
-          email: email
-        }));
-
-        showAlert('Account created! You are now logged in.', 'success');
-        setTimeout(() => { window.location.href = 'dashboard.html'; }, 1500);
-
-      } catch (err) {
-        showAlert('Sign up failed: ' + err.message);
-      } finally {
-        setLoader(false);
-      }
-    });
-
-    // ------------------------------------------------------------
-    // Profanity filter (shared)
-    // ------------------------------------------------------------
-    function containsProfanity(text) {
-      const badWords = [
-        'cuss', 'damn', 'hell', 'shit', 'fuck', 'bitch', 'ass', 'bastard',
-        'crap', 'piss', 'dick', 'pussy', 'cock', 'slut', 'whore', 'nigger',
-        'nigga', 'faggot', 'tranny', 'retard', 'idiot', 'stupid'
+    (() => {
+      const LANGUAGES = [
+        { name: 'English', code: 'en' }, { name: 'French', code: 'fr' }, { name: 'German', code: 'de' },
+        { name: 'Somali', code: 'so' }, { name: 'Dutch', code: 'nl' }, { name: 'Arabic', code: 'ar' },
+        { name: 'Mandarin', code: 'zh' }, { name: 'Spanish', code: 'es' }, { name: 'Cree (Indigenous)', code: 'cr' },
+        { name: 'Inuktitut (Indigenous)', code: 'iu' }, { name: 'Ojibwe (Indigenous)', code: 'oj' }
       ];
-      const lower = text.toLowerCase();
-      return badWords.some(w => lower.includes(w));
-    }
+      const form = document.getElementById('signup-form');
+      const schoolSelect = document.getElementById('signup-school');
+      const lockerInput = document.getElementById('signup-locker');
+      const lockerStatus = document.getElementById('locker-status');
+      const languageList = document.getElementById('language-list');
+      const button = document.getElementById('signup-button');
+      let selectedLanguage = 'English';
+      let lockerCheckTimeout;
 
-    // Init
-    renderLanguages();
-    checkDeviceLock();
-
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        const btn = document.getElementById('signup-btn');
-        if (!btn.disabled) btn.click();
+      function renderLanguages() {
+        languageList.innerHTML = LANGUAGES.map(language => `
+          <label class="lang-option${language.name === selectedLanguage ? ' selected' : ''}">
+            <input type="radio" name="language" value="${language.name}" ${language.name === selectedLanguage ? 'checked' : ''}>
+            <span class="lang-name">${language.name}</span><span class="lang-code">${language.code}</span>
+          </label>`).join('');
       }
-    });
+
+      languageList.addEventListener('change', event => {
+        if (event.target.name !== 'language') return;
+        selectedLanguage = event.target.value;
+        languageList.querySelectorAll('.lang-option').forEach(label => label.classList.toggle('selected', label.querySelector('input').checked));
+      });
+
+      async function loadSchools() {
+        const { data, error } = await supabase.from('schools').select('id, name, code, email_domain').eq('is_active', true).order('name');
+        if (error || !data || data.length === 0) return;
+        schoolSelect.innerHTML = data.map(school => `<option value="${escapeHtml(school.code)}" data-id="${school.id}">${escapeHtml(school.name)} (${escapeHtml(school.code)})</option>`).join('');
+        checkLockerAvailability();
+      }
+
+      function checkDeviceLock() {
+        const locked = localStorage.getItem('ll_signed_up_device') === 'true';
+        document.getElementById('device-warning').hidden = !locked;
+        button.disabled = locked;
+      }
+
+      function checkLockerAvailability() {
+        window.clearTimeout(lockerCheckTimeout);
+        lockerStatus.textContent = '';
+        lockerStatus.className = 'field-status';
+        const value = lockerInput.value.trim();
+        const locker = Number.parseInt(value, 10);
+        if (!/^\d{1,5}$/.test(value) || locker < 1 || locker > 8000) return;
+        const schoolId = schoolSelect.options[schoolSelect.selectedIndex]?.dataset.id;
+        if (!schoolId) return;
+        lockerStatus.textContent = 'Checking availability…';
+        lockerCheckTimeout = window.setTimeout(async () => {
+          const { data, error } = await supabase.from('profiles').select('locker_number').eq('locker_number', locker).eq('school_id', Number.parseInt(schoolId, 10)).limit(1);
+          lockerStatus.className = `field-status ${error ? 'text-danger' : data && data.length ? 'text-danger' : 'text-success'}`;
+          lockerStatus.textContent = error ? 'Could not check this locker. Try again.' : data && data.length ? 'This locker is already registered at your school.' : 'This locker is available.';
+        }, 400);
+      }
+
+      lockerInput.addEventListener('input', checkLockerAvailability);
+      schoolSelect.addEventListener('change', checkLockerAvailability);
+
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const locker = lockerInput.value.trim();
+        const name = document.getElementById('signup-name').value.trim();
+        const email = document.getElementById('signup-email').value.trim();
+        const password = document.getElementById('signup-password').value;
+        const lockerNumber = Number.parseInt(locker, 10);
+        if (!/^\d{1,5}$/.test(locker) || lockerNumber < 1 || lockerNumber > 8000) { showAlert('Locker number must be between 1 and 8,000.'); return; }
+        if (!name || !email) { showAlert('Please enter your name and school email.'); return; }
+        if (password.length < 4) { showAlert('Password must be at least 4 characters.'); return; }
+        if (containsProfanity(name)) { showAlert('Please remove inappropriate language from your name.'); return; }
+        if (localStorage.getItem('ll_signed_up_device') === 'true') { showAlert('An account was already created on this device. Please sign in instead.'); return; }
+
+        button.disabled = true;
+        setLoader(true);
+        try {
+          await studentSignup({ schoolCode: schoolSelect.value, locker, name, email, password, language: selectedLanguage });
+          localStorage.setItem('ll_signed_up_device', 'true');
+          showAlert('Account created. Welcome to Locker Letters!', 'success');
+          window.setTimeout(() => { window.location.href = 'dashboard.html'; }, 700);
+        } catch (error) {
+          showAlert(error.message || 'Account creation failed. Please try again.');
+          button.disabled = false;
+        } finally {
+          setLoader(false);
+        }
+      });
+
+      renderLanguages();
+      checkDeviceLock();
+      loadSchools();
+    })();
   </script>
 </body>
 </html>

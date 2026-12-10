@@ -1,140 +1,103 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Log In — Locker Letters</title>
-  <link rel="stylesheet" href="../src/css/style.css">
+  <meta name="theme-color" content="#0b0c0f">
+  <meta name="description" content="Sign in to your Locker Letters student account.">
+  <title>Sign in — Locker Letters</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem('theme') || 'dark';</script>
+  <link rel="stylesheet" href="../src/css/variables.css">
+  <link rel="stylesheet" href="../src/css/components.css">
 </head>
-<body>
+<body data-page="login">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <nav class="top-nav" aria-label="Main navigation">
+    <a class="nav-brand" href="index.html"><span class="brand-mark"><span class="material-symbols-outlined icon">mail</span></span><span class="brand-name">Locker Letters</span></a>
+    <div class="nav-links">
+      <a class="nav-link always-visible" href="index.html">Home</a>
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch color theme"><span class="material-symbols-outlined icon" data-theme-icon>light_mode</span></button>
+      <a class="nav-link nav-cta" href="signup.html">Create account</a>
+    </div>
+  </nav>
 
-  <div class="loader-overlay" id="loader">
-    <div class="spinner"></div>
-    <div>Loading...</div>
-  </div>
-
-  <div class="app-container">
-
-    <header class="app-header">
-      <div class="logo">📬</div>
-      <h1>Log In</h1>
-      <p>Enter your locker number and personal password</p>
-    </header>
-
-    <section class="card">
-      <div class="form-group">
-        <label for="login-locker">Locker Number</label>
-        <input type="text" id="login-locker" placeholder="e.g. 524" maxlength="5">
+  <main id="main-content" class="auth-layout">
+    <section class="auth-intro" aria-labelledby="welcome-title">
+      <div>
+        <span class="material-symbols-outlined icon icon-lg">drafts</span>
+        <h1 id="welcome-title" style="margin-top:24px;">Your letter.<br>Your next step.</h1>
+        <p>Return to your monthly goals, activities, points, and encouragement—all in one calm place.</p>
+        <ul class="auth-intro-points">
+          <li><span class="material-symbols-outlined icon icon-sm">task_alt</span> Monthly activities</li>
+          <li><span class="material-symbols-outlined icon icon-sm">workspace_premium</span> Points &amp; rewards</li>
+          <li><span class="material-symbols-outlined icon icon-sm">language</span> Your language</li>
+        </ul>
       </div>
-
-      <div class="form-group">
-        <label for="login-password">Password</label>
-        <input type="password" id="login-password" placeholder="••••••" minlength="4">
-      </div>
-
-      <button class="btn" onclick="studentLogin()">Sign In</button>
-
-      <p class="btn-row" style="margin-top:12px;">
-        <a href="index.html" class="btn btn-outline btn-sm">Back to Home</a>
-        <a href="signup.html" class="btn btn-outline btn-sm">Create Account</a>
-      </p>
-
-      <p style="margin-top:10px; font-size:0.85rem; color:var(--muted); text-align:center;">
-        Forgot password? Contact your project lead or teacher for a reset.
-      </p>
+      <p class="auth-intro-note">New to Locker Letters? Create your account from the letter delivered to your locker.</p>
     </section>
 
-    <footer class="app-footer">
-      <p>&copy; 2026 Locker Letters Initiative &bull; Powered by Supabase</p>
-    </footer>
+    <section class="auth-panel" aria-labelledby="login-title">
+      <header class="auth-panel-header">
+        <h2 id="login-title">Welcome back</h2>
+        <p>Select your school, then enter the details you used when joining.</p>
+      </header>
+      <form id="login-form">
+        <div class="form-group">
+          <label for="login-school">Your school</label>
+          <div class="select-wrapper"><select id="login-school" required><option value="HOME-001">Home School (HOME-001)</option></select></div>
+        </div>
+        <div class="form-group">
+          <label for="login-locker">Locker number</label>
+          <input type="text" id="login-locker" inputmode="numeric" autocomplete="username" placeholder="e.g. 524" maxlength="5" required>
+        </div>
+        <div class="form-group">
+          <label for="login-password">Password</label>
+          <input type="password" id="login-password" autocomplete="current-password" placeholder="Your personal password" minlength="4" required>
+        </div>
+        <button class="btn btn-full btn-lg" type="submit" id="login-button">Sign in <span class="material-symbols-outlined icon icon-sm">arrow_forward</span></button>
+      </form>
+      <p class="auth-switch">Forgot your password? Contact your project lead or teacher for a reset.</p>
+      <p class="auth-switch">Don’t have an account? <a href="signup.html">Create one here</a>.</p>
+    </section>
+  </main>
 
-  </div>
-
-  <div id="alert-box"></div>
-
+  <div id="alert-box"></div><div class="toast-container" id="toast-container"></div>
+  <div class="loader-overlay" id="loader" aria-hidden="true"><div class="loader-bar"><span class="loader-indicator"></span><span>Just a moment…</span></div></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="../src/js/supabase-client.js"></script>
-  <script src="../src/js/utils.js"></script>
-  <script src="../src/js/auth.js"></script>
-  <script src="../src/js/tasks.js"></script>
-  <script src="../src/js/rewards.js"></script>
-  <script src="../src/js/navigation.js"></script>
+  <script src="../src/js/supabase-client.js"></script><script src="../src/js/utils.js"></script><script src="../src/js/auth.js"></script><script src="../src/js/tasks.js"></script><script src="../src/js/rewards.js"></script><script src="../src/js/navigation.js"></script>
   <script>
-    // ------------------------------------------------------------
-    // Password hashing (SHA-256) — must match signup.html
-    // ------------------------------------------------------------
-    async function hashPassword(password) {
-      const encoder = new TextEncoder();
-      const data = encoder.encode(password);
-      const hash = await crypto.subtle.digest('SHA-256', data);
-      const array = Array.from(new Uint8Array(hash));
-      return array.map(b => b.toString(16).padStart(2, '0')).join('');
-    }
+    (() => {
+      const form = document.getElementById('login-form');
+      const schoolSelect = document.getElementById('login-school');
+      const button = document.getElementById('login-button');
 
-    // ------------------------------------------------------------
-    // Student Login — database-based authentication
-    // ------------------------------------------------------------
-    async function studentLogin() {
-      const locker = document.getElementById('login-locker').value.trim();
-      const password = document.getElementById('login-password').value;
-
-      if (!locker || !password) {
-        showAlert('Please enter both locker number and password.');
-        return;
-      }
-      if (!/^\d{1,5}$/.test(locker)) {
-        showAlert('Locker number must be 1–5 digits.');
-        return;
-      }
-      if (password.length < 4) {
-        showAlert('Password must be at least 4 characters.');
-        return;
+      async function loadSchools() {
+        const { data, error } = await supabase.from('schools').select('name, code').eq('is_active', true).order('name');
+        if (error || !data || data.length === 0) return;
+        schoolSelect.innerHTML = data.map(school => `<option value="${escapeHtml(school.code)}">${escapeHtml(school.name)} (${escapeHtml(school.code)})</option>`).join('');
       }
 
-      setLoader(true);
-
-      try {
-        // Hash the password the same way as signup
-        const passwordHash = await hashPassword(password);
-
-        // Look up the profile by locker number and verify password hash
-        const { data: profile, error } = await supabase
-          .from('profiles')
-          .select('*, schools(name, code, email_domain)')
-          .eq('locker_number', parseInt(locker))
-          .eq('password_hash', passwordHash)
-          .single();
-
-        if (error || !profile) {
-          showAlert('Invalid locker number or password.');
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        button.disabled = true;
+        setLoader(true);
+        try {
+          await studentLogin(
+            document.getElementById('login-locker').value.trim(),
+            document.getElementById('login-password').value,
+            schoolSelect.value
+          );
+          showAlert('Welcome back. Opening your dashboard…', 'success');
+          window.setTimeout(() => { window.location.href = 'dashboard.html'; }, 350);
+        } catch (error) {
+          showAlert(error.message || 'Sign in failed. Check your details and try again.');
+        } finally {
+          button.disabled = false;
           setLoader(false);
-          return;
         }
-
-        // Store session locally
-        localStorage.setItem('ll_session', JSON.stringify({
-          id: profile.id,
-          locker_number: profile.locker_number,
-          full_name: profile.full_name,
-          school_id: profile.school_id,
-          preferred_language: profile.preferred_language,
-          email: profile.email
-        }));
-
-        // Redirect to dashboard
-        window.location.href = 'dashboard.html';
-      } catch (err) {
-        showAlert('Login failed: ' + err.message);
-      } finally {
-        setLoader(false);
-      }
-    }
-
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && document.activeElement.id === 'login-password') {
-        studentLogin();
-      }
-    });
+      });
+      loadSchools();
+    })();
   </script>
 </body>
 </html>

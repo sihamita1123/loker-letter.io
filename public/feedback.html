@@ -1,136 +1,112 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Feedback — Locker Letters</title>
-  <link rel="stylesheet" href="../src/css/style.css">
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#0b0c0f">
+  <meta name="description" content="Share your feedback and help shape the next Locker Letters monthly letter.">
+  <title>Program feedback — Locker Letters</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem('theme') || 'dark';</script>
+  <link rel="stylesheet" href="../src/css/variables.css"><link rel="stylesheet" href="../src/css/components.css">
 </head>
-<body>
+<body data-page="feedback">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <nav class="top-nav workspace-nav" aria-label="Student navigation">
+    <a class="nav-brand" href="dashboard.html"><span class="brand-mark"><span class="material-symbols-outlined icon">mail</span></span><span class="brand-name">Locker Letters</span></a>
+    <div class="nav-links">
+      <a class="nav-link" data-nav="dashboard" href="dashboard.html"><span class="material-symbols-outlined icon icon-sm">dashboard</span><span class="nav-label-optional">Overview</span></a><a class="nav-link" data-nav="tasks" href="tasks.html"><span class="material-symbols-outlined icon icon-sm">task_alt</span><span class="nav-label-optional">Goals</span></a><a class="nav-link" data-nav="riddle" href="riddle.html"><span class="material-symbols-outlined icon icon-sm">lightbulb</span><span class="nav-label-optional">Riddle</span></a><a class="nav-link" data-nav="feedback" href="feedback.html"><span class="material-symbols-outlined icon icon-sm">rate_review</span><span class="nav-label-optional">Feedback</span></a>
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch color theme"><span class="material-symbols-outlined icon" data-theme-icon>light_mode</span></button><button class="nav-link nav-cta" type="button" data-logout>Sign out</button>
+    </div>
+  </nav>
+  <nav class="mobile-nav" id="mobile-nav" aria-label="Student mobile navigation"></nav>
 
-  <div class="loader-overlay" id="loader">
-    <div class="spinner"></div>
-    <div>Loading...</div>
-  </div>
+  <main id="main-content" class="workspace workspace-main">
+    <header class="page-header"><div><h1>Help shape the next letter.</h1><p id="feedback-subtitle">Your experience can make the program better for every student.</p></div><div class="page-header-actions"><a class="btn btn-outline" href="dashboard.html"><span class="material-symbols-outlined icon icon-sm">arrow_back</span> Dashboard</a></div></header>
+    <nav class="student-journey" aria-label="Monthly activities"><a data-nav="dashboard" href="dashboard.html"><span class="material-symbols-outlined icon icon-sm">dashboard</span>Overview</a><a data-nav="tasks" href="tasks.html"><span class="material-symbols-outlined icon icon-sm">task_alt</span>Goals &amp; story</a><a data-nav="riddle" href="riddle.html"><span class="material-symbols-outlined icon icon-sm">lightbulb</span>Riddle</a><a data-nav="feedback" href="feedback.html"><span class="material-symbols-outlined icon icon-sm">rate_review</span>Feedback</a></nav>
 
-  <div class="app-container">
-
-    <header class="app-header">
-      <div class="logo">📬</div>
-      <h1>Program Feedback</h1>
-      <p>Help us improve. Your voice matters. — 2 pts</p>
-    </header>
-
-    <nav style="margin-bottom:16px; text-align:center;">
-      <a href="dashboard.html" class="btn btn-outline btn-sm" style="width:auto;">← Dashboard</a>
-    </nav>
-
-    <section class="card">
-      <form id="feedback-form">
-
-        <div class="form-group">
-          <label>How would you rate your experience with Locker Letters?</label>
-          <div class="star-rating">
-            <input type="radio" id="star5" name="rating" value="5"><label for="star5">★</label>
-            <input type="radio" id="star4" name="rating" value="4"><label for="star4">★</label>
-            <input type="radio" id="star3" name="rating" value="3"><label for="star3">★</label>
-            <input type="radio" id="star2" name="rating" value="2"><label for="star2">★</label>
-            <input type="radio" id="star1" name="rating" value="1"><label for="star1">★</label>
-          </div>
+    <div class="feedback-layout">
+      <section class="panel" aria-labelledby="feedback-title">
+        <header class="panel-header"><div><h2 id="feedback-title"><span class="material-symbols-outlined icon icon-sm icon-primary">rate_review</span> Program feedback</h2><p>A quick rating and, if you’d like, a few words.</p></div><span class="status info">2 points</span></header>
+        <div id="feedback-form-wrap">
+          <form id="feedback-form">
+            <fieldset class="form-group" style="border:0;">
+              <legend style="font-size:0.875rem;font-weight:700;">How was your Locker Letters experience this month?</legend>
+              <div class="star-rating" aria-describedby="rating-description">
+                <input type="radio" id="star5" name="rating" value="5"><label for="star5" title="5 stars — Excellent"><span class="material-symbols-outlined icon icon-fill">star</span><span class="sr-only">5 stars</span></label>
+                <input type="radio" id="star4" name="rating" value="4"><label for="star4" title="4 stars — Good"><span class="material-symbols-outlined icon icon-fill">star</span><span class="sr-only">4 stars</span></label>
+                <input type="radio" id="star3" name="rating" value="3"><label for="star3" title="3 stars — Okay"><span class="material-symbols-outlined icon icon-fill">star</span><span class="sr-only">3 stars</span></label>
+                <input type="radio" id="star2" name="rating" value="2"><label for="star2" title="2 stars — Needs work"><span class="material-symbols-outlined icon icon-fill">star</span><span class="sr-only">2 stars</span></label>
+                <input type="radio" id="star1" name="rating" value="1"><label for="star1" title="1 star — Poor"><span class="material-symbols-outlined icon icon-fill">star</span><span class="sr-only">1 star</span></label>
+              </div>
+              <p class="field-help" id="rating-description">Choose from 1 to 5 stars.</p>
+            </fieldset>
+            <div class="form-group"><label for="feedback-review">What should we keep, change, or try next? <span class="muted">(optional)</span></label><textarea id="feedback-review" rows="5" placeholder="Tell us what made the letter useful, or what would make it better…"></textarea></div>
+            <button class="btn btn-success" type="submit" id="submit-feedback">Submit feedback &amp; claim 2 points <span class="material-symbols-outlined icon icon-sm">arrow_forward</span></button>
+          </form>
         </div>
+      </section>
+      <aside class="feedback-aside" aria-label="Thank you message">
+        <span class="material-symbols-outlined icon icon-lg icon-primary">forum</span>
+        <blockquote>Good programs listen. Great communities build on what they hear.</blockquote>
+        <p>Your feedback goes to the program team and helps guide future monthly letters. Honest, constructive thoughts are always welcome.</p>
+      </aside>
+    </div>
+  </main>
 
-        <div class="form-group">
-          <label>Written Review (optional)</label>
-          <textarea id="feedback-review" rows="4" placeholder="Tell us how the program supports you..."></textarea>
-        </div>
-
-        <button class="btn btn-success" type="submit">Submit Feedback — 2 pts</button>
-
-      </form>
-    </section>
-
-    <footer class="app-footer">
-      <p>&copy; 2026 Locker Letters Initiative &bull; Powered by Supabase</p>
-    </footer>
-
-  </div>
-
-  <div id="alert-box"></div>
-
+  <div id="alert-box"></div><div class="toast-container" id="toast-container"></div>
+  <div class="loader-overlay" id="loader" aria-hidden="true"><div class="loader-bar"><span class="loader-indicator"></span><span>Just a moment…</span></div></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="../src/js/supabase-client.js"></script>
-  <script src="../src/js/utils.js"></script>
-  <script src="../src/js/auth.js"></script>
-  <script src="../src/js/tasks.js"></script>
-  <script src="../src/js/rewards.js"></script>
-  <script src="../src/js/navigation.js"></script>
+  <script src="../src/js/supabase-client.js"></script><script src="../src/js/utils.js"></script><script src="../src/js/auth.js"></script><script src="../src/js/tasks.js"></script><script src="../src/js/rewards.js"></script><script src="../src/js/navigation.js"></script>
   <script>
-    let currentUser = null;
-    let myProfile = null;
-    const MONTH = currentMonthKey();
+    (() => {
+      const month = currentMonthKey();
+      const form = document.getElementById('feedback-form');
+      let profile = null;
+      const ratingDescriptions = { 1: '1 star · Poor', 2: '2 stars · Needs work', 3: '3 stars · Okay', 4: '4 stars · Good', 5: '5 stars · Excellent' };
 
-    async function init() {
-      currentUser = await requireAuth();
-      if (!currentUser) return;
-      myProfile = await getMyProfile();
-      if (!myProfile) { showAlert('Profile not found.'); return; }
+      form.querySelectorAll('input[name="rating"]').forEach(input => input.addEventListener('change', () => {
+        document.getElementById('rating-description').textContent = ratingDescriptions[input.value];
+      }));
 
-      // Check if feedback already submitted this month
-      const { data: existing } = await supabase
-        .from('feedback')
-        .select('id')
-        .eq('student_id', myProfile.id)
-        .eq('month_date', MONTH)
-        .maybeSingle();
-
-      if (existing) {
-        document.getElementById('feedback-form').innerHTML = `
-          <div style="text-align:center; padding:40px 20px; color:var(--muted);">
-            <p>✅ You already submitted feedback this month (+2 pts earned).</p>
-            <p>Thank you for helping us improve!</p>
-          </div>
-        `;
-      }
-    }
-
-    document.getElementById('feedback-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-
-      const rating = document.querySelector('input[name="rating"]:checked');
-      const review = document.getElementById('feedback-review').value.trim();
-
-      if (!rating) { showAlert('Please select a star rating.'); return; }
-      if (review && containsProfanity(review)) {
-        showAlert('Please avoid inappropriate language in your review.');
-        return;
-      }
-
-      setLoader(true);
-
-      try {
-        const { error } = await supabase
-          .from('feedback')
-          .upsert({
-            student_id: myProfile.id,
-            month_date: MONTH,
-            rating: parseInt(rating.value),
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const rating = form.querySelector('input[name="rating"]:checked');
+        const review = document.getElementById('feedback-review').value.trim();
+        if (!rating) { showAlert('Please choose a star rating first.'); return; }
+        if (review && containsProfanity(review)) { showAlert('Please remove inappropriate language from your review.'); return; }
+        setLoader(true);
+        try {
+          const { error } = await supabase.from('feedback').upsert({
+            student_id: profile.id,
+            month_date: month,
+            rating: Number.parseInt(rating.value, 10),
             review: review || null
           }, { onConflict: 'student_id, month_date' });
+          if (error) throw error;
+          showAlert('Thank you for sharing. 2 points added to your balance.', 'success');
+          window.setTimeout(() => { window.location.href = 'dashboard.html'; }, 700);
+        } catch (error) {
+          showAlert(error.message || 'Feedback could not be submitted. Please try again.');
+        } finally { setLoader(false); }
+      });
 
-        if (error) throw error;
-
-        showAlert('Thank you! You earned 2 points for your feedback.', 'success');
-        setTimeout(() => {
-          window.location.href = 'dashboard.html';
-        }, 1200);
-      } catch (err) {
-        showAlert('Failed to submit: ' + err.message);
-      } finally {
-        setLoader(false);
+      async function init() {
+        const user = await requireAuth();
+        if (!user) return;
+        setLoader(true);
+        try {
+          profile = await getMyProfile();
+          if (!profile) { showAlert('Your profile could not be found. Please contact your project lead.'); return; }
+          document.getElementById('feedback-subtitle').textContent = `${fmtMonth(month)} · One response per student each month.`;
+          const { data: existing, error } = await supabase.from('feedback').select('id').eq('student_id', profile.id).eq('month_date', month).maybeSingle();
+          if (error) throw error;
+          if (existing) {
+            document.getElementById('feedback-form-wrap').innerHTML = '<div class="empty-state"><span class="material-symbols-outlined icon icon-lg icon-success">check_circle</span><h3>Thank you for your feedback</h3><p>You already shared this month’s response and earned 2 points.</p></div>';
+          }
+        } catch (error) {
+          showAlert(error.message || 'Feedback could not be loaded. Please try again.');
+        } finally { setLoader(false); }
       }
-    });
-
-    init();
+      init();
+    })();
   </script>
 </body>
 </html>

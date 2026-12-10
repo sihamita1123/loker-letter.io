@@ -1,102 +1,82 @@
-// ============================================================================
-// Locker Letters — Authentication (Supabase Auth)
-// Handles signup, login, logout, and session management
-// ============================================================================
-
-// ------------------------------------------------------------
-// Password hashing (SHA-256)
-// ============================================================================
+// Database-based student authentication used by the current static application.
 async function hashPassword(password) {
   const encoder = new TextEncoder();
   const data = encoder.encode(password);
   const hash = await crypto.subtle.digest('SHA-256', data);
-  const array = Array.from(new Uint8Array(hash));
-  return array.map(b => b.toString(16).padStart(2, '0')).join('');
+  return Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
-// ------------------------------------------------------------
-// Student Sign Up — database-based authentication
-// No email confirmation required for MVP
-// ============================================================================
+async function getSchoolByCode(schoolCode) {
+  const { data, error } = await supabase
+    .from('schools')
+    .select('id, name, code, email_domain')
+    .eq('code', schoolCode)
+    .single();
+  if (error || !data) throw new Error('School not found. Please select your school and try again.');
+  return data;
+}
+
 async function studentSignup(formData) {
   const { schoolCode, locker, name, email, password, language } = formData;
+  const school = await getSchoolByCode(schoolCode);
+  const lockerNumber = Number.parseInt(locker, 10);
 
-  // Validate locker uniqueness server-side
-  const { data: existing } = await supabase
+  const { data: existing, error: lookupError } = await supabase
     .from('profiles')
     .select('locker_number')
-    .eq('locker_number', parseInt(locker))
-    .eq('school_id', parseInt(schoolCode.split('-')[1] || 1))
+    .eq('locker_number', lockerNumber)
+    .eq('school_id', school.id)
     .limit(1);
-
+  if (lookupError) throw lookupError;
   if (existing && existing.length > 0) {
     throw new Error('This locker number already belongs to someone at your school.');
   }
 
-  // Hash the password client-side
   const passwordHash = await hashPassword(password);
-
-  // Generate a random UUID for the profile id (no Supabase Auth needed)
   const profileId = crypto.randomUUID();
+  const { error } = await supabase.from('profiles').insert({
+    id: profileId,
+    locker_number: lockerNumber,
+    school_id: school.id,
+    full_name: name,
+    email,
+    password_hash: passwordHash,
+    preferred_language: language
+  });
+  if (error) throw error;
 
-  // Create profile row directly in database
-  const { error: pErr } = await supabase
-    .from('profiles')
-    .insert({
-      id: profileId,
-      locker_number: parseInt(locker),
-      school_id: parseInt(schoolCode),
-      full_name: name,
-      email: email,
-      password_hash: passwordHash,
-      preferred_language: language
-    });
-
-  if (pErr) throw pErr;
-
-  // Store session locally
   setSession({
     id: profileId,
-    locker_number: parseInt(locker),
+    locker_number: lockerNumber,
     full_name: name,
-    school_id: parseInt(schoolCode),
+    school_id: school.id,
     preferred_language: language,
-    email: email
+    email
   });
-
-  return { success: true };
+  return { success: true, profileId };
 }
 
-// ------------------------------------------------------------
-// Student Login — database-based authentication
-// ============================================================================
-async function studentLogin(locker, password) {
-  if (!locker || !password) {
-    throw new Error('Please enter both locker number and password.');
+async function studentLogin(locker, password, schoolCode) {
+  if (!locker || !password) throw new Error('Please enter both locker number and password.');
+  if (!/^\d{1,5}$/.test(locker)) throw new Error('Locker number must be 1–5 digits.');
+  if (Number.parseInt(locker, 10) < 1 || Number.parseInt(locker, 10) > 8000) {
+    throw new Error('Locker number must be between 1 and 8,000.');
   }
-  if (!/^\d{1,5}$/.test(locker)) {
-    throw new Error('Locker number must be 1–5 digits.');
-  }
-  if (password.length < 4) {
-    throw new Error('Password must be at least 4 characters.');
-  }
+  if (password.length < 4) throw new Error('Password must be at least 4 characters.');
+  if (!schoolCode) throw new Error('Please select your school.');
 
-  // Hash the password the same way as signup
-  const passwordHash = await hashPassword(password);
-
-  // Look up the profile by locker number and verify password hash
+  const school = await getSchoolByCode(schoolCode);
   const { data: profile, error } = await supabase
     .from('profiles')
     .select('*, schools(name, code, email_domain)')
-    .eq('locker_number', parseInt(locker))
-    .eq('password_hash', passwordHash)
+    .eq('locker_number', Number.parseInt(locker, 10))
+    .eq('school_id', school.id)
     .single();
 
-  if (error || !profile) {
-    throw new Error('Invalid locker number or password.');
-  }
+  if (error || !profile) throw new Error('Invalid locker number, school, or password.');
+  const passwordHash = await hashPassword(password);
+  if (profile.password_hash !== passwordHash) throw new Error('Invalid locker number, school, or password.');
 
-  // Store session locally
   setSession({
     id: profile.id,
     locker_number: profile.locker_number,
@@ -105,13 +85,9 @@ async function studentLogin(locker, password) {
     preferred_language: profile.preferred_language,
     email: profile.email
   });
-
   return profile;
 }
 
-// ------------------------------------------------------------
-// Logout
-// ============================================================================
 function logout() {
   clearSession();
   window.location.href = 'index.html';
