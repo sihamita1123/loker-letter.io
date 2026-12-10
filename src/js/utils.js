@@ -1,9 +1,4 @@
-// ============================================================================
-// Locker Letters — Shared Utilities
-// Database-based authentication (no Supabase Auth email confirmation needed)
-// ============================================================================
-
-// Profanity filter used across name, review, achievement, and goal fields
+// Shared content and presentation utilities.
 const BAD_WORDS = [
   'cuss','damn','hell','shit','fuck','bitch','ass','bastard','crap','piss',
   'dick','pussy','cock','slut','whore','nigger','nigga','faggot','tranny',
@@ -13,77 +8,31 @@ const BAD_WORDS = [
 function containsProfanity(text) {
   if (!text) return false;
   const lower = text.toLowerCase();
-  return BAD_WORDS.some(w => lower.includes(w));
+  return BAD_WORDS.some(word => lower.includes(word));
 }
 
-function escapeHtml(text) {
+function escapeHtml(value) {
   const div = document.createElement('div');
-  div.textContent = text;
+  div.textContent = value == null ? '' : String(value);
   return div.innerHTML;
 }
 
-function showAlert(msg, type = 'error') {
+function showAlert(message, type = 'error') {
   const box = document.getElementById('alert-box');
   if (!box) return;
-  box.innerHTML = `<div class="alert ${type} show">${escapeHtml(msg)}</div>`;
-  setTimeout(() => { if (box) box.innerHTML = ''; }, 5000);
+  const icon = type === 'success' ? 'check_circle' : type === 'info' ? 'info' : 'error';
+  box.innerHTML = `<div class="alert ${type} show" role="${type === 'error' ? 'alert' : 'status'}"><span class="material-symbols-outlined icon icon-sm" aria-hidden="true">${icon}</span><span>${escapeHtml(message)}</span></div>`;
+  window.clearTimeout(showAlert.timeoutId);
+  showAlert.timeoutId = window.setTimeout(() => {
+    if (box) box.innerHTML = '';
+  }, 5000);
 }
 
 function setLoader(show) {
-  const el = document.getElementById('loader');
-  if (el) el.classList.toggle('show', show);
-}
-
-// ------------------------------------------------------------
-// Database-based session management
-// ------------------------------------------------------------
-function getSession() {
-  const raw = localStorage.getItem('ll_session');
-  if (!raw) return null;
-  try { return JSON.parse(raw); } catch { return null; }
-}
-
-function setSession(user) {
-  localStorage.setItem('ll_session', JSON.stringify(user));
-}
-
-function clearSession() {
-  localStorage.removeItem('ll_session');
-}
-
-// Ensure user is authenticated; redirect to login if not
-async function requireAuth() {
-  const user = getSession();
-  if (!user) {
-    window.location.href = 'login.html';
-    return null;
+  const loader = document.getElementById('loader');
+  if (loader) {
+    loader.classList.toggle('show', show);
+    loader.setAttribute('aria-hidden', String(!show));
   }
-  return user;
-}
-
-// Get the current logged-in profile from session + database
-async function getMyProfile() {
-  const session = getSession();
-  if (!session) return null;
-
-  // Verify the session is still valid by checking the database
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('*, schools(name, code, email_domain)')
-    .eq('id', session.id)
-    .single();
-
-  if (error || !data) return null;
-  return data;
-}
-
-// Format date as "Month YYYY"
-function fmtMonth(date) {
-  return new Date(date).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
-}
-
-// Get first day of current month
-function currentMonthKey() {
-  const now = new Date();
-  return new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
+  document.body.setAttribute('aria-busy', String(show));
 }

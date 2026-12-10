@@ -1,0 +1,132 @@
+{
+  "title": "Choose Locker Letters’ visual direction",
+  "question": "Student action comes first. Choose the visual system to carry across all nine pages.",
+  "options": [
+    {
+      "id": "assigned",
+      "label": "The Monthly Library",
+      "kicker": "THE ROLL",
+      "lineage": "personal library cards and school issue ledgers, translated into a precise modern device interface",
+      "thesis": "Every encouraging letter becomes this month’s carefully indexed issue in a student’s personal collection.",
+      "palette": ["#f5f5f7", "#ffffff", "#1d1d1f", "#087ff5", "#30a46c"],
+      "materials": ["crisp index-card edges", "fine ledger rules", "soft aluminum", "SF Pro-style typography"],
+      "viewport": "A spacious seven-column welcome and student CTA faces a five-column Current Letter index card with month, language, four activities, and a visible progress rail.",
+      "risk": "The archival metaphor could feel formal; warm letter copy, generous whitespace, and soft device materials must keep it personal.",
+      "raised": [
+        {"from": "hand-bent-neon-circuit", "raise": "One continuous route now connects letter, scan, monthly activities, and reward without decorative glow."},
+        {"from": "generative-parametric-identity", "raise": "One repeatable locker-index rule now drives accents, dividers, and spacing instead of arbitrary decoration."},
+        {"from": "variety-telop-caption-field", "raise": "One oversized encouragement owns each monthly view; supporting labels stay quiet and readable."},
+        {"from": "medium-native-ansi-bbs-nightboard", "raise": "Every route and state has an explicit text label, with icons as support rather than puzzles."}
+      ]
+    },
+    {
+      "id": "model-pick",
+      "label": "Pocket Letter",
+      "kicker": "IMPECCABLE’S PICK",
+      "lineage": "an Apple Wallet pass crossed with a beautifully printed school note",
+      "thesis": "The physical locker letter unfolds into a calm personal digital space for the month.",
+      "palette": ["#f5f5f7", "#ffffff", "#1d1d1f", "#007aff", "#d9f3e5"],
+      "materials": ["frosted navigation", "smooth letter paper", "soft aluminum", "SF Pro-style typography"],
+      "viewport": "An asymmetric welcome and Create Account action sit beside one large layered letter pass showing QR entry, this month’s four tasks, and earned points.",
+      "risk": "This is the most familiar direction; the letter-to-pass transformation must make it distinctly Locker Letters rather than a generic Apple-style dashboard."
+    },
+    {
+      "id": "challenger-orizuru",
+      "label": "One Sheet, One Month",
+      "kicker": "CATALOG CHALLENGER",
+      "verdict": "competitive",
+      "lineage": "orizuru folding sequences translated into a clean digital correspondence ritual",
+      "thesis": "One monthly sheet opens into goals, stories, riddles, and feedback while preserving one continuous student journey.",
+      "palette": ["#f7f3ed", "#d84b3e", "#20201e", "#d7b56d"],
+      "materials": ["fine paper fiber", "crisp crease lines", "numbered fold margins", "quiet humanist type"],
+      "viewport": "A single square letter dominates the first screen and opens into four ordered activity panels beside the student signup action.",
+      "case": "Paper folding is immediately tactile for students, but the extra metaphor makes routine tasks less direct than the Monthly Library.",
+      "risk": "Fold choreography can become decorative or slow; every crease must represent a real task state and collapse cleanly on phones.",
+      "hero": "https://impeccable.style/worlds/cards/paper-folds-pleats-deployable-orizuru-crane-sequence-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/paper-folds-pleats-deployable-orizuru-crane-sequence.webp"
+    },
+    {
+      "id": "challenger-cutting-rail",
+      "label": "The Monthly Select Rail",
+      "kicker": "CATALOG CHALLENGER",
+      "verdict": "competitive",
+      "lineage": "a film cutting bench’s pinned select rail translated into school-month progress",
+      "thesis": "The school month becomes a precise sequence of selectable moments with one unmistakable current step.",
+      "palette": ["#111214", "#f4f4f2", "#e76f51", "#ffffff"],
+      "materials": ["punched-frame windows", "folded tape flags", "condensed grotesk", "strict horizontal rails"],
+      "viewport": "A perforated monthly rail crosses the viewport above one large active letter window; upcoming and completed activities remain visible along the same strip.",
+      "case": "The rail makes monthly progress exceptionally clear, but film-editing language is less familiar and welcoming to students than a personal letter collection.",
+      "risk": "Its operational density can overpower the encouragement; the public homepage would need unusually disciplined copy and breathing room.",
+      "hero": "https://impeccable.style/worlds/cards/operate-a-cutting-bench-select-rail-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/operate-a-cutting-bench-select-rail.webp"
+    },
+    {
+      "id": "challenger-parametric",
+      "label": "A Letter That Redraws Itself",
+      "verdict": "declined",
+      "lineage": "seed-driven generative identity systems",
+      "thesis": "Each locker letter seeds a unique but related interface identity.",
+      "palette": ["#f8f8fa", "#635bff", "#16a085", "#1c1c1e"],
+      "materials": ["flat parametric vector fields", "neutral geometric type"],
+      "viewport": "A live generative mark fills the welcome area and retunes the page palette from letter parameters.",
+      "case": "Personal novelty is appealing, but shifting identity weakens school-program trust and does not explain the monthly workflow.",
+      "kept": "One repeatable rule now drives the Monthly Library’s accents and geometry.",
+      "risk": "The technology becomes the story instead of the student’s letter.",
+      "hero": "https://impeccable.style/worlds/cards/generative-parametric-identity-hero.webp"
+    },
+    {
+      "id": "challenger-neon",
+      "label": "One Continuous Light",
+      "verdict": "declined",
+      "lineage": "hand-bent neon circuits",
+      "thesis": "A single illuminated stroke leads the student from physical letter to reward.",
+      "palette": ["#07090e", "#2155ff", "#ef5b4c"],
+      "materials": ["bent glass", "cobalt discharge glow", "electrode-red seals"],
+      "viewport": "A dark room holds one glowing continuous letterform that resolves into the student’s next action.",
+      "case": "The continuous route is meaningful, but the nightlife material conflicts with an inclusive school tool and the requested clean device feeling.",
+      "kept": "The Monthly Library keeps one continuous journey line without the dark-room styling.",
+      "risk": "Atmosphere overwhelms legibility and product warmth.",
+      "hero": "https://impeccable.style/worlds/cards/magnetism-electricity-plasma-hand-bent-neon-circuit-hero.webp"
+    },
+    {
+      "id": "challenger-telop",
+      "label": "Encouragement Caption Field",
+      "verdict": "declined",
+      "lineage": "variety-show telop captions",
+      "thesis": "Monthly encouragement lands as expressive, emotion-sized typography.",
+      "palette": ["#ffe343", "#ef4444", "#38bdf8", "#111111"],
+      "materials": ["outlined captions", "high-chroma fills", "hard shadows"],
+      "viewport": "A field of lively captions surrounds the student’s next action and current monthly activity.",
+      "case": "Students may recognize the energetic media language, but competing captions obscure task hierarchy and the calm Apple-like brief.",
+      "kept": "Only the single monthly encouragement receives oversized expressive type.",
+      "risk": "Energy becomes visual noise and reduces accessibility.",
+      "hero": "https://impeccable.style/worlds/cards/variety-telop-caption-field-hero.webp"
+    },
+    {
+      "id": "challenger-bbs",
+      "label": "The Locker Bulletin Board",
+      "verdict": "declined",
+      "lineage": "dial-up ANSI bulletin boards",
+      "thesis": "A text-first school bulletin board makes every monthly route explicit.",
+      "palette": ["#000000", "#00ffff", "#ff00ff", "#ffffff"],
+      "materials": ["CP437 blocks", "terminal grid", "numbered menus"],
+      "viewport": "A character-grid welcome screen lists numbered student and volunteer routes with live text status.",
+      "case": "Numbered exits are clear, but the retro terminal scene has little meaning for current students and conflicts with the requested device feel.",
+      "kept": "The Monthly Library uses explicit labels and text status everywhere.",
+      "risk": "Novelty and density obscure the physical-letter warmth.",
+      "hero": "https://impeccable.style/worlds/cards/medium-native-ansi-bbs-nightboard-hero.webp"
+    }
+  ],
+  "reroll": {"registers": ["safer", "bolder"]},
+  "buildPath": {"value": "code", "toggle": false},
+  "canon": true,
+  "canonCard": {
+    "label": "The familiar student portal",
+    "thesis": "The conventional education landing page and dashboard, executed at full craft.",
+    "palette": ["#ffffff", "#f8fafc", "#111827", "#2563eb"],
+    "materials": ["clean twelve-column grid", "product UI preview", "restrained blue controls"],
+    "viewport": "A left-aligned headline and signup action face a polished dashboard mockup, followed by four familiar feature cards.",
+    "risk": "Clear and comfortable, but intentionally difficult to distinguish from other school software."
+  },
+  "steer": true
+}

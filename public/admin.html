@@ -1,238 +1,179 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Admin Settings — Locker Letters</title>
-  <link rel="stylesheet" href="../src/css/style.css">
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#0b0c0f">
+  <meta name="description" content="Manage Locker Letters schools, program settings, and overview.">
+  <title>Project lead settings — Locker Letters</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem('theme') || 'dark';</script>
+  <link rel="stylesheet" href="../src/css/variables.css"><link rel="stylesheet" href="../src/css/components.css">
 </head>
-<body>
+<body data-page="admin">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <nav class="top-nav workspace-nav" aria-label="Project lead navigation">
+    <a class="nav-brand" href="admin.html"><span class="brand-mark"><span class="material-symbols-outlined icon">mail</span></span><span class="brand-name">Locker Letters <span class="muted">/ Project lead</span></span></a>
+    <div class="nav-links"><a class="nav-link always-visible" href="index.html">Home</a><a class="nav-link" href="volunteer.html">Volunteer panel</a><button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch color theme"><span class="material-symbols-outlined icon" data-theme-icon>light_mode</span></button><button class="nav-link nav-cta" type="button" id="lock-admin" hidden>Lock settings</button></div>
+  </nav>
 
-  <div class="loader-overlay" id="loader">
-    <div class="spinner"></div>
-    <div>Loading...</div>
-  </div>
-
-  <div class="app-container">
-
-    <header class="app-header">
-      <div class="logo">⚙️</div>
-      <h1>Admin Settings</h1>
-      <p>Project lead controls — dynamic panel password &amp; school setup</p>
-    </header>
-
-    <nav style="margin-bottom:16px; text-align:center;">
-      <a href="volunteer.html" class="btn btn-outline btn-sm" style="width:auto;">← Volunteer Panel</a>
-      <a href="index.html" class="btn btn-outline btn-sm" style="width:auto;">Home</a>
-    </nav>
-
-    <div id="admin-lock" class="card volunteer-lock">
-      <div class="lock-icon">🔐</div>
-      <h2>Admin Locked</h2>
-      <p>Enter the admin password to change settings.</p>
-      <div class="form-group">
-        <label for="admin-pass">Admin Password</label>
-        <input type="password" id="admin-pass" placeholder="••••••••">
+  <main id="main-content" class="workspace workspace-main">
+    <section class="lock-layout" id="admin-lock-screen" aria-labelledby="admin-lock-title">
+      <div class="lock-intro"><h1 id="admin-lock-title">Keep the program in good hands.</h1><p>Manage the school list, maintain volunteer access, and see the program’s activity at a glance.</p></div>
+      <div class="lock-panel">
+        <span class="material-symbols-outlined icon icon-lg">admin_panel_settings</span>
+        <h2>Project lead access</h2>
+        <p>Enter the current admin password. Change a first-time password before managing live program data.</p>
+        <form id="admin-unlock-form"><div class="form-group"><label for="admin-pass">Admin password</label><input type="password" id="admin-pass" autocomplete="current-password" placeholder="Enter admin password" required></div><button class="btn btn-full" type="submit">Unlock settings <span class="material-symbols-outlined icon icon-sm">arrow_forward</span></button></form>
       </div>
-      <button class="btn btn-success" onclick="unlockAdmin()">Unlock Admin</button>
-      <p style="font-size:0.85rem; color:var(--muted); margin-top:8px; text-align:center;">
-        Default password: ChangeMe123!  (Change this after first login.)
-      </p>
+    </section>
+
+    <div id="admin-tools" hidden>
+      <header class="page-header"><div><h1>Project lead workspace.</h1><p>Program oversight and configuration, kept clear and manageable.</p></div><div class="page-header-actions"><button class="btn btn-outline" type="button" id="refresh-overview"><span class="material-symbols-outlined icon icon-sm">refresh</span> Refresh overview</button></div></header>
+
+      <section class="panel" aria-labelledby="overview-title" style="margin-bottom:20px;">
+        <header class="panel-header"><div><h2 id="overview-title"><span class="material-symbols-outlined icon icon-sm icon-primary">monitoring</span> Program overview</h2><p>Current totals across registered schools and student participation.</p></div></header>
+        <div class="overview-grid" id="overview-stats">
+          <div class="overview-stat"><div class="value tabular" id="stat-students">—</div><div class="label">Registered students</div></div>
+          <div class="overview-stat"><div class="value tabular" id="stat-tasks">—</div><div class="label">Monthly task entries</div></div>
+          <div class="overview-stat"><div class="value tabular" id="stat-feedback">—</div><div class="label">Feedback responses</div></div>
+          <div class="overview-stat"><div class="value tabular" id="stat-rewards">—</div><div class="label">Rewards claimed</div></div>
+        </div>
+        <div style="margin-top:28px;"><h3>School directory</h3><ul class="school-list" id="school-list"><li class="muted small">Loading schools…</li></ul></div>
+      </section>
+
+      <div class="task-layout">
+        <section class="panel" aria-labelledby="password-title">
+          <header class="panel-header"><div><h2 id="password-title"><span class="material-symbols-outlined icon icon-sm icon-primary">lock</span> Volunteer panel password</h2><p>Share updates with the project lead and authorized volunteers through a trusted channel.</p></div></header>
+          <form id="password-form"><div class="form-group"><label for="new-panel-pass">New panel password</label><input type="password" id="new-panel-pass" autocomplete="new-password" placeholder="At least 4 characters" minlength="4" required></div><button class="btn btn-success" type="submit">Update panel password</button><div id="panel-pass-result" role="status"></div></form>
+        </section>
+
+        <section class="panel" aria-labelledby="school-title">
+          <header class="panel-header"><div><h2 id="school-title"><span class="material-symbols-outlined icon icon-sm icon-primary">school</span> Add a school</h2><p>New schools become available in student registration and sign-in.</p></div></header>
+          <form id="school-form">
+            <div class="form-group"><label for="school-name">School name</label><input type="text" id="school-name" placeholder="e.g. Westwood High" required></div>
+            <div class="form-grid"><div class="form-group"><label for="school-code">School code</label><input type="text" id="school-code" placeholder="WEST-001" required></div><div class="form-group"><label for="school-domain">Email domain</label><input type="text" id="school-domain" placeholder="students.westwood.ca" required></div></div>
+            <button class="btn" type="submit"><span class="material-symbols-outlined icon icon-sm">add</span> Add school</button><div id="school-result" role="status"></div>
+          </form>
+        </section>
+      </div>
     </div>
+  </main>
 
-    <div id="admin-tools" style="display:none;">
-
-      <section class="card">
-        <h2>🔑 Volunteer Panel Password</h2>
-        <p>This password locks the Volunteer Panel. It is sent directly to the project lead and can be updated anytime.</p>
-        <div class="form-group">
-          <label for="new-panel-pass">New Volunteer Panel Password</label>
-          <input type="password" id="new-panel-pass" placeholder="Enter new password">
-        </div>
-        <button class="btn btn-success" onclick="updatePanelPassword()">Update Password</button>
-        <div id="panel-pass-result" style="margin-top:10px;"></div>
-      </section>
-
-      <section class="card">
-        <h2>���� Schools</h2>
-        <p>Add schools so students can select theirs during sign-up (required for multi-school scaling).</p>
-        <div class="form-group">
-          <label for="school-name">School Name</label>
-          <input type="text" id="school-name" placeholder="e.g. Westwood High">
-        </div>
-        <div class="form-group">
-          <label for="school-code">School Code</label>
-          <input type="text" id="school-code" placeholder="e.g. WEST-001">
-        </div>
-        <div class="form-group">
-          <label for="school-domain">Email Domain</label>
-          <input type="text" id="school-domain" placeholder="e.g. students.westwood.ca">
-        </div>
-        <button class="btn btn-success" onclick="addSchool()">Add School</button>
-        <div id="school-result" style="margin-top:10px;"></div>
-      </section>
-
-      <section class="card">
-        <h2>📊 Program Overview</h2>
-        <div id="overview-stats" style="margin-top:12px;"></div>
-        <button class="btn btn-outline btn-sm" onclick="loadOverview()">Refresh Stats</button>
-      </section>
-
-    </div>
-
-    <footer class="app-footer">
-      <p>&copy; 2026 Locker Letters Initiative &bull; Admin — Project Lead Only</p>
-    </footer>
-
-  </div>
-
-  <div id="alert-box"></div>
-
+  <div id="alert-box"></div><div class="toast-container" id="toast-container"></div>
+  <div class="loader-overlay" id="loader" aria-hidden="true"><div class="loader-bar"><span class="loader-indicator"></span><span>Just a moment…</span></div></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="../src/js/supabase-client.js"></script>
-  <script src="../src/js/utils.js"></script>
-  <script src="../src/js/auth.js"></script>
-  <script src="../src/js/tasks.js"></script>
-  <script src="../src/js/rewards.js"></script>
-  <script src="../src/js/navigation.js"></script>
+  <script src="../src/js/supabase-client.js"></script><script src="../src/js/utils.js"></script><script src="../src/js/auth.js"></script><script src="../src/js/tasks.js"></script><script src="../src/js/rewards.js"></script><script src="../src/js/navigation.js"></script>
   <script>
-    // ------------------------------------------------------------
-    // Admin Settings — gated by a simple password stored in admin_settings
-    // ------------------------------------------------------------
-    const ADMIN_KEY = 'admin_access_password';
+    (() => {
+      const lockScreen = document.getElementById('admin-lock-screen');
+      const tools = document.getElementById('admin-tools');
+      const lockButton = document.getElementById('lock-admin');
 
-    function isAdminUnlocked() {
-      return localStorage.getItem(ADMIN_KEY) === 'true';
-    }
-
-    async function unlockAdmin() {
-      const password = document.getElementById('admin-pass').value;
-      if (!password) { showAlert('Please enter the admin password.'); return; }
-
-      // Verify against a stored setting (use volunteer_panel_password as shared secret, or a dedicated one)
-      const { data, error } = await supabase
-        .from('admin_settings')
-        .select('setting_value')
-        .eq('setting_key', 'volunteer_panel_password')
-        .single();
-
-      if (error || !data) { showAlert('Admin settings not configured.'); return; }
-
-      if (password !== data.setting_value) {
-        showAlert('Incorrect admin password.');
-        return;
+      function setUnlocked(unlocked, persist = true) {
+        lockScreen.hidden = unlocked;
+        tools.hidden = !unlocked;
+        lockButton.hidden = !unlocked;
+        if (persist) {
+          if (unlocked) localStorage.setItem('admin_access_password', 'true');
+          else localStorage.removeItem('admin_access_password');
+        }
+        if (unlocked) loadOverview();
       }
 
-      localStorage.setItem(ADMIN_KEY, 'true');
-      document.getElementById('admin-lock').style.display = 'none';
-      document.getElementById('admin-tools').style.display = 'block';
-      loadOverview();
-    }
+      document.getElementById('admin-unlock-form').addEventListener('submit', async event => {
+        event.preventDefault();
+        const password = document.getElementById('admin-pass').value;
+        setLoader(true);
+        try {
+          const { data, error } = await supabase.from('admin_settings').select('setting_value').eq('setting_key', 'volunteer_panel_password').single();
+          if (error || !data) throw new Error('Admin settings are not configured. Check the project setup.');
+          if (password !== data.setting_value) throw new Error('That admin password is not correct. Try again.');
+          document.getElementById('admin-pass').value = '';
+          setUnlocked(true);
+          showAlert('Project lead settings unlocked.', 'success');
+        } catch (error) { showAlert(error.message); }
+        finally { setLoader(false); }
+      });
+      lockButton.addEventListener('click', () => setUnlocked(false));
+      document.getElementById('refresh-overview').addEventListener('click', loadOverview);
 
-    if (isAdminUnlocked()) {
-      document.getElementById('admin-lock').style.display = 'none';
-      document.getElementById('admin-tools').style.display = 'block';
-      loadOverview();
-    }
+      document.getElementById('password-form').addEventListener('submit', async event => {
+        event.preventDefault();
+        const input = document.getElementById('new-panel-pass');
+        const password = input.value;
+        if (password.length < 4) { showAlert('Use at least 4 characters for the panel password.'); return; }
+        setLoader(true);
+        try {
+          const { error } = await supabase.from('admin_settings').upsert({ id: 1, setting_key: 'volunteer_panel_password', setting_value: password, updated_at: new Date().toISOString() });
+          if (error) throw error;
+          input.value = '';
+          const result = document.getElementById('panel-pass-result');
+          result.className = 'notice text-success';
+          result.textContent = 'Panel password updated. Share it only with authorized project leads and volunteers.';
+          showAlert('Panel password updated.', 'success');
+        } catch (error) { showAlert(error.message || 'Password could not be updated.'); }
+        finally { setLoader(false); }
+      });
 
-    // ------------------------------------------------------------
-    // Update volunteer panel password
-    // ------------------------------------------------------------
-    async function updatePanelPassword() {
-      const newPass = document.getElementById('new-panel-pass').value;
-      if (!newPass || newPass.length < 4) {
-        showAlert('Password must be at least 4 characters.');
-        return;
-      }
+      document.getElementById('school-form').addEventListener('submit', async event => {
+        event.preventDefault();
+        const name = document.getElementById('school-name').value.trim();
+        const code = document.getElementById('school-code').value.trim();
+        const domain = document.getElementById('school-domain').value.trim();
+        if (!name || !code || !domain) { showAlert('Complete the school name, code, and email domain.'); return; }
+        setLoader(true);
+        try {
+          const { error } = await supabase.from('schools').insert({ name, code, email_domain: domain });
+          if (error) throw error;
+          event.target.reset();
+          const result = document.getElementById('school-result');
+          result.className = 'notice text-success';
+          result.textContent = `${name} was added to the school directory.`;
+          showAlert('School added.', 'success');
+          await loadOverview();
+        } catch (error) { showAlert(error.message || 'School could not be added.'); }
+        finally { setLoader(false); }
+      });
 
-      setLoader(true);
-      try {
-        const { error } = await supabase
-          .from('admin_settings')
-          .upsert({
-            id: 1,
-            setting_key: 'volunteer_panel_password',
-            setting_value: newPass,
-            updated_at: new Date().toISOString()
+      async function loadOverview() {
+        setLoader(true);
+        try {
+          const [profiles, progress, feedback, rewards, schools] = await Promise.all([
+            supabase.from('profiles').select('id', { count: 'exact', head: true }),
+            supabase.from('monthly_progress').select('id', { count: 'exact', head: true }),
+            supabase.from('feedback').select('id', { count: 'exact', head: true }),
+            supabase.from('rewards').select('id', { count: 'exact', head: true }),
+            supabase.from('schools').select('*').order('name')
+          ]);
+          for (const result of [profiles, progress, feedback, rewards, schools]) if (result.error) throw result.error;
+          document.getElementById('stat-students').textContent = fmtPoints(profiles.count);
+          document.getElementById('stat-tasks').textContent = fmtPoints(progress.count);
+          document.getElementById('stat-feedback').textContent = fmtPoints(feedback.count);
+          document.getElementById('stat-rewards').textContent = fmtPoints(rewards.count);
+          const list = document.getElementById('school-list');
+          list.innerHTML = '';
+          if (!schools.data || schools.data.length === 0) {
+            list.innerHTML = '<li class="empty-state"><span class="material-symbols-outlined icon icon-lg">school</span><h3>No schools yet</h3><p>Add the first school using the form below.</p></li>';
+            return;
+          }
+          schools.data.forEach(school => {
+            const item = document.createElement('li');
+            const details = document.createElement('div');
+            const name = document.createElement('strong');
+            name.textContent = school.name;
+            const domain = document.createElement('span');
+            domain.textContent = school.email_domain || 'No email domain';
+            details.append(name, domain);
+            const code = document.createElement('span');
+            code.className = 'status info';
+            code.textContent = school.code;
+            item.append(details, code);
+            list.appendChild(item);
           });
-        if (error) throw error;
-
-        document.getElementById('panel-pass-result').innerHTML =
-          '<p style="color:var(--accent);">✅ Volunteer panel password updated. Send the new password to the project lead.</p>';
-        document.getElementById('new-panel-pass').value = '';
-      } catch (err) {
-        showAlert('Failed to update: ' + err.message);
-      } finally {
-        setLoader(false);
+        } catch (error) { showAlert(error.message || 'Program overview could not be loaded.'); }
+        finally { setLoader(false); }
       }
-    }
 
-    // ------------------------------------------------------------
-    // Add a school
-    // ------------------------------------------------------------
-    async function addSchool() {
-      const name = document.getElementById('school-name').value.trim();
-      const code = document.getElementById('school-code').value.trim();
-      const domain = document.getElementById('school-domain').value.trim();
-
-      if (!name || !code || !domain) { showAlert('Please fill all school fields.'); return; }
-
-      setLoader(true);
-      try {
-        const { error } = await supabase
-          .from('schools')
-          .insert({ name, code, email_domain: domain });
-        if (error) throw error;
-
-        document.getElementById('school-result').innerHTML =
-          `<p style="color:var(--accent);">✅ School "${escapeHtml(name)}" added.</p>`;
-        document.getElementById('school-name').value = '';
-        document.getElementById('school-code').value = '';
-        document.getElementById('school-domain').value = '';
-      } catch (err) {
-        showAlert('Failed to add school: ' + err.message);
-      } finally {
-        setLoader(false);
-      }
-    }
-
-    // ------------------------------------------------------------
-    // Load program overview stats
-    // ------------------------------------------------------------
-    async function loadOverview() {
-      setLoader(true);
-      try {
-        const [profiles, progress, feedback, rewards, schools] = await Promise.all([
-          supabase.from('profiles').select('id', { count: 'exact' }),
-          supabase.from('monthly_progress').select('id', { count: 'exact' }),
-          supabase.from('feedback').select('id', { count: 'exact' }),
-          supabase.from('rewards').select('id', { count: 'exact' }),
-          supabase.from('schools').select('*')
-        ]);
-
-        const statsEl = document.getElementById('overview-stats');
-        statsEl.innerHTML = `
-          <div class="points-grid" style="margin-top:12px;">
-            <div class="points-card"><div class="value">${profiles.count || 0}</div><div class="label">Registered Students</div></div>
-            <div class="points-card"><div class="value">${progress.count || 0}</div><div class="label">Monthly Task Entries</div></div>
-            <div class="points-card"><div class="value">${feedback.count || 0}</div><div class="label">Feedback Submissions</div></div>
-            <div class="points-card"><div class="value">${rewards.count || 0}</div><div class="label">Rewards Redeemed</div></div>
-          </div>
-          <h3 style="margin-top:20px;">Schools</h3>
-          <ul style="list-style:none; padding:0;">
-            ${(schools.data || []).map(s => `
-              <li style="padding:6px 0; border-bottom:1px solid var(--border);">
-                <strong>${escapeHtml(s.name)}</strong> (${s.code}) &bull; ${escapeHtml(s.email_domain)}
-              </li>
-            `).join('') || '<li style="color:var(--muted);">No schools yet.</li>'}
-          </ul>
-        `;
-      } catch (err) {
-        showAlert('Failed to load stats: ' + err.message);
-      } finally {
-        setLoader(false);
-      }
-    }
+      if (localStorage.getItem('admin_access_password') === 'true') setUnlocked(true, false);
+    })();
   </script>
 </body>
 </html>
