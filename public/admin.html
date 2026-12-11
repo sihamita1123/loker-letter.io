@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
-  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#0b0c0f">
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#FAF9F5">
   <meta name="description" content="Manage Locker Letters schools, program settings, and overview.">
   <title>Project lead settings — Locker Letters</title>
-  <script>document.documentElement.dataset.theme = localStorage.getItem('theme') || 'dark';</script>
+  <script>document.documentElement.dataset.theme = localStorage.getItem('theme') || 'light';</script>
   <link rel="stylesheet" href="../src/css/variables.css"><link rel="stylesheet" href="../src/css/components.css">
 </head>
 <body data-page="admin">
@@ -42,7 +42,7 @@
       <div class="task-layout">
         <section class="panel" aria-labelledby="password-title">
           <header class="panel-header"><div><h2 id="password-title"><span class="material-symbols-outlined icon icon-sm icon-primary">lock</span> Volunteer panel password</h2><p>Share updates with the project lead and authorized volunteers through a trusted channel.</p></div></header>
-          <form id="password-form"><div class="form-group"><label for="new-panel-pass">New panel password</label><input type="password" id="new-panel-pass" autocomplete="new-password" placeholder="At least 4 characters" minlength="4" required></div><button class="btn btn-success" type="submit">Update panel password</button><div id="panel-pass-result" role="status"></div></form>
+          <form id="password-form"><div class="form-group"><label for="new-panel-pass">New panel password</label><input type="password" id="new-panel-pass" autocomplete="new-password" placeholder="At least 4 characters" minlength="4" required></div><button class="btn" type="submit">Update panel password</button><div id="panel-pass-result" role="status"></div></form>
         </section>
 
         <section class="panel" aria-labelledby="school-title">

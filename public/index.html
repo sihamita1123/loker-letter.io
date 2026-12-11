@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#0b0c0f">
+  <meta name="theme-color" content="#FAF9F5">
   <meta name="description" content="Locker Letters connects encouraging monthly letters with student goals, activities, rewards, and volunteer leadership.">
   <title>Locker Letters — A little encouragement, every month</title>
-  <script>document.documentElement.dataset.theme = localStorage.getItem('theme') || 'dark';</script>
+  <script>document.documentElement.dataset.theme = localStorage.getItem('theme') || 'light';</script>
   <link rel="stylesheet" href="../src/css/variables.css">
   <link rel="stylesheet" href="../src/css/components.css">
 </head>
@@ -153,8 +153,12 @@
   </main>
 
   <footer class="app-footer container">
-    <span>© 2026 Locker Letters Initiative · Student encouragement &amp; volunteer leadership</span>
+    <div class="footer-brand">
+      <span class="brand-row"><span class="brand-mark"><span class="material-symbols-outlined icon">mail</span></span>Locker Letters</span>
+      <p>Student encouragement &amp; volunteer leadership, delivered in your preferred language.</p>
+    </div>
     <div class="footer-links"><a href="volunteer.html">Volunteers</a><a href="admin.html">Project leads</a></div>
+    <span class="footer-legal">© 2026 Locker Letters Initiative</span>
   </footer>
 
   <div id="alert-box"></div>

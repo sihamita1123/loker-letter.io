@@ -39,7 +39,7 @@ The program connects a personal, multilingual physical letter delivered to a stu
 ## Brand Commitments
 
 - Name: Locker Letters / Locker Letters Initiative.
-- The user requested a modern, clean, sleek, polished Apple-device-like experience with clean icons and a different layout.
+- The user requested a design similar to anthropic.com (not an exact copy): warm cream paper, warm ink text, one clay accent, serif headlines, pill controls, and generous editorial spacing, with clean icons.
 - The experience should feel friendly and appropriate for a school community rather than corporate or overly technical.
 
 ## Evidence on Hand

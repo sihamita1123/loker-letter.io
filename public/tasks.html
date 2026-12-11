@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
-  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#0b0c0f">
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#FAF9F5">
   <meta name="description" content="Reflect on your monthly achievement, set a goal, and read the Locker Letters story.">
   <title>Goals &amp; story — Locker Letters</title>
-  <script>document.documentElement.dataset.theme = localStorage.getItem('theme') || 'dark';</script>
+  <script>document.documentElement.dataset.theme = localStorage.getItem('theme') || 'light';</script>
   <link rel="stylesheet" href="../src/css/variables.css"><link rel="stylesheet" href="../src/css/components.css">
 </head>
 <body data-page="tasks">
@@ -12,10 +12,10 @@
   <nav class="top-nav workspace-nav" aria-label="Student navigation">
     <a class="nav-brand" href="dashboard.html"><span class="brand-mark"><span class="material-symbols-outlined icon">mail</span></span><span class="brand-name">Locker Letters</span></a>
     <div class="nav-links">
-      <a class="nav-link" data-nav="dashboard" href="dashboard.html"><span class="material-symbols-outlined icon icon-sm">dashboard</span><span class="nav-label-optional">Overview</span></a>
-      <a class="nav-link" data-nav="tasks" href="tasks.html"><span class="material-symbols-outlined icon icon-sm">task_alt</span><span class="nav-label-optional">Goals</span></a>
-      <a class="nav-link" data-nav="riddle" href="riddle.html"><span class="material-symbols-outlined icon icon-sm">lightbulb</span><span class="nav-label-optional">Riddle</span></a>
-      <a class="nav-link" data-nav="feedback" href="feedback.html"><span class="material-symbols-outlined icon icon-sm">rate_review</span><span class="nav-label-optional">Feedback</span></a>
+      <a class="nav-link" data-nav="dashboard" href="dashboard.html" aria-label="Overview"><span class="material-symbols-outlined icon icon-sm">dashboard</span><span class="nav-label-optional">Overview</span></a>
+      <a class="nav-link" data-nav="tasks" href="tasks.html" aria-label="Goals"><span class="material-symbols-outlined icon icon-sm">task_alt</span><span class="nav-label-optional">Goals</span></a>
+      <a class="nav-link" data-nav="riddle" href="riddle.html" aria-label="Riddle"><span class="material-symbols-outlined icon icon-sm">lightbulb</span><span class="nav-label-optional">Riddle</span></a>
+      <a class="nav-link" data-nav="feedback" href="feedback.html" aria-label="Feedback"><span class="material-symbols-outlined icon icon-sm">rate_review</span><span class="nav-label-optional">Feedback</span></a>
       <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch color theme"><span class="material-symbols-outlined icon" data-theme-icon>light_mode</span></button>
       <button class="nav-link nav-cta" type="button" data-logout>Sign out</button>
     </div>
@@ -35,7 +35,7 @@
           <div class="form-group"><label for="task-achievement">What did you achieve this month?</label><textarea id="task-achievement" placeholder="Improved my math grade, joined a team, helped a classmate…" required></textarea><p class="field-help">Choose something specific, no matter how small it seems.</p></div>
           <div class="form-group"><label for="task-goal">What is your goal for next month?</label><textarea id="task-goal" placeholder="Read one book, attend volunteer training, ask for help sooner…" required></textarea></div>
           <p class="cooldown-text" id="task-cooldown">Checking this month’s availability…</p>
-          <button class="btn btn-success" type="submit" id="submit-tasks">Save my goal &amp; claim 12 points <span class="material-symbols-outlined icon icon-sm">arrow_forward</span></button>
+          <button class="btn" type="submit" id="submit-tasks">Save my goal &amp; claim 12 points <span class="material-symbols-outlined icon icon-sm">arrow_forward</span></button>
         </form>
       </section>
 

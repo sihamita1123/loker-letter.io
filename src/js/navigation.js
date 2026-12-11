@@ -78,13 +78,19 @@ function updateThemeIcons() {
 function applyTheme(theme, persist = true) {
   const next = theme === 'light' ? 'light' : 'dark';
   document.documentElement.dataset.theme = next;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', next === 'light' ? '#f5f5f7' : '#0b0c0f');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', next === 'light' ? '#FAF9F5' : '#191612');
   if (persist) localStorage.setItem('theme', next);
   updateThemeIcons();
 }
 
 function toggleTheme() {
-  applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
+  const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (document.startViewTransition && !reduce) {
+    document.startViewTransition(() => applyTheme(next));
+  } else {
+    applyTheme(next);
+  }
 }
 
 function buildMobileNavigation(page) {
@@ -100,7 +106,7 @@ function buildMobileNavigation(page) {
 }
 
 function initializeInterface() {
-  applyTheme(localStorage.getItem('theme') || 'dark', false);
+  applyTheme(localStorage.getItem('theme') || 'light', false);
   document.querySelectorAll('[data-theme-toggle]').forEach(button => {
     button.addEventListener('click', toggleTheme);
   });
