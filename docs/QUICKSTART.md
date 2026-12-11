@@ -154,7 +154,7 @@ For security, change the default volunteer panel password right away:
 
 1. Open your live website
 2. Click **Admin Settings** (or go to `admin.html`)
-3. Enter the default password: `ChangeMe123!`
+3. Enter the panel password from `sql/setup.sql` (`change-this-panel-password` unless you edited it)
 4. Click **"Update Password"**
 5. Enter a new secure password
 6. **Send this new password to your project lead and volunteers**

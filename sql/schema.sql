@@ -2,6 +2,9 @@
 -- Locker Letters Initiative — Supabase SQL Schema
 -- Optimized for 8,000+ student users (smallint for locker numbers, etc.)
 -- Run this entire block in the Supabase SQL Editor.
+-- NOTE (legacy draft): this Auth-based schema does NOT match the
+-- current website code. For a working setup, run sql/setup.sql
+-- instead -- see SETUP_SUPABASE.md.
 -- ============================================================================
 
 -- Enable UUID extension (used by Supabase Auth)
@@ -129,7 +132,7 @@ create table if not exists public.admin_settings (
 );
 
 insert into public.admin_settings (setting_key, setting_value)
-values ('volunteer_panel_password', 'ChangeMe123!')
+values ('volunteer_panel_password', 'change-this-panel-password')
 on conflict (setting_key) do nothing;
 
 -- ----------------------------------------------------------------------------

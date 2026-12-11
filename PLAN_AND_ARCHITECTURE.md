@@ -30,7 +30,7 @@ Locker Letters is a student encouragement & volunteer leadership program.
 
 ### Single URL Backend
 ```
-https://tfxwgtowpgvsdbqhauwo.supabase.co
+https://YOUR_PROJECT_REF.supabase.co
 ```
 Provides: REST API, Auth (httpOnly cookies), Database, Storage, Realtime
 
@@ -196,7 +196,7 @@ build/
 ### Phase 3: First-Time Setup
 - [ ] Open live website
 - [ ] Go to Admin Settings (`admin.html`)
-- [ ] Login with default password: `ChangeMe123!`
+- [ ] Login with the panel password set in `sql/setup.sql`
 - [ ] Immediately change to new secure password
 - [ ] Add school under Schools section
 - [ ] Test full flow: signup → login → tasks → rewards
@@ -265,7 +265,7 @@ build/
 
 - **Never commit `supabase-client.js`** — contains Project URL and anon key
 - **Database password** — never store in frontend; only in Supabase dashboard
-- **Default admin password** — `ChangeMe123!` must be changed on first login
+- **Panel password** — set during setup (`sql/setup.sql`) and changed on first login via Admin
 - **Profanity filter** — blocks inappropriate words in all text inputs
 - **RLS disabled** — acceptable for school project with non-sensitive data
 - **One sign-up per device** — prevents duplicate accounts on shared computers
@@ -278,7 +278,7 @@ All backend logic lives in the `sql/` folder as SQL scripts. You write them here
 
 | File | What It Does | Where to Paste |
 |------|-------------|----------------|
-| `sql/schema.sql` | Creates all 8 database tables | Supabase SQL Editor → New query → Run |
+| `sql/setup.sql` | Creates all 8 database tables + policies (use this one) | Supabase SQL Editor → New query → Run |
 | `sql/clear_data.sql` | Wipes all student data (fresh start) | Supabase SQL Editor → New query → Run |
 | `sql/disable_rls.sql` | Disables Row Level Security (fixes 406 errors) | Supabase SQL Editor → New query → Run |
 | `sql/seed_schools.sql` | Adds default school (HOME-001) | Supabase SQL Editor → New query → Run |

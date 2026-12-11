@@ -3,14 +3,15 @@
 // ============================================================================
 // STEP FOR TEACHER: Replace the two values below with your own Supabase
 // Project URL and anon (public) key. Find them in Supabase Dashboard →
-// Project Settings → API.
+// Project Settings → API. Full beginner walkthrough: SETUP_SUPABASE.md
 //
 // You do NOT need a backend server. This static site talks directly to Supabase
-// using Row Level Security (RLS) to keep student data private.
+// using the policies in sql/setup.sql. Read the security note in
+// SETUP_SUPABASE.md before entering real student data.
 // ============================================================================
 
-const SUPABASE_URL = 'https://tfxwgtowpgvsdbqhauwo.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_AqE63N8vJSEgTlLt66Lr2w_P7ZZjt3U';
+const SUPABASE_URL = 'https://YOUR_PROJECT_REF.supabase.co';
+const SUPABASE_ANON_KEY = 'YOUR_ANON_PUBLIC_KEY_HERE';
 
 // Initialize Supabase client (available globally as `supabase`)
 // The CDN script tag above already loads the supabase global; we assign to it here.

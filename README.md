@@ -11,11 +11,11 @@ This is a static website hosted free on GitHub Pages, with a Supabase database b
 | Item | Status |
 |------|--------|
 | Supabase project `locker-letters` | ✅ Created |
-| Project URL | `https://tfxwgtowpgvsdbqhauwo.supabase.co` |
-| API key (anon/public) | ✅ Configured in `js/supabase-client.js` |
-| Database tables (8 tables) | ✅ Created via `sql/schema.sql` |
-| Password hash column | ✅ Added via `sql/update_auth.sql` |
-| RLS policies updated | ✅ Updated via `sql/fix_rls.sql` |
+| Project URL | Your own, from Settings → API (see `SETUP_SUPABASE.md`) |
+| API key (anon/public) | Paste yours into `src/js/supabase-client.js` |
+| Database tables (8 tables) | Run `sql/setup.sql` in the SQL Editor |
+| Password hash column | ✅ Included in `sql/setup.sql` |
+| Access policies | ✅ Included in `sql/setup.sql` (see security note in `SETUP_SUPABASE.md`) |
 | All HTML pages (9 pages) | ✅ Built and tested |
 | CSS styling | ✅ Built |
 | Profanity filter | ✅ Built |
@@ -96,7 +96,7 @@ Your site will be live at `https://yourusername.github.io/locker-letters/`
 
 1. Open your live website
 2. Go to **Admin Settings** (`admin.html`)
-3. Default admin password: `ChangeMe123!`
+3. Panel password: the value seeded by `sql/setup.sql` (`change-this-panel-password` unless you edited it)
 4. **Immediately change it** via the "Volunteer Panel Password" field
 5. Send the new password to the project lead
 6. Add your school under the **Schools** section (name, code, email domain)
@@ -165,7 +165,7 @@ Total: **under $100 per month**, matching your proposal.
 |---------|-----|
 | 406 error on signup/login | Run the SQL in Step 1 above to disable/adjust RLS |
 | Site won't load | Check you uploaded all files and GitHub Pages is enabled |
-| Login fails | Make sure you ran `sql/schema.sql` in Supabase SQL Editor |
+| Login fails | Make sure you ran `sql/setup.sql` in Supabase SQL Editor — see `SETUP_SUPABASE.md` |
 | "Invalid locker or password" | Student may not have signed up yet, or password is wrong |
 | Can't sign up again | One sign-up per device; clear browser data or use a different device |
 | Volunteer panel locked | Get the current password from the project lead (Admin Settings) |
