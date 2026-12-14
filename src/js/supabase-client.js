@@ -10,8 +10,8 @@
 // SETUP_SUPABASE.md before entering real student data.
 // ============================================================================
 
-const SUPABASE_URL = 'https://YOUR_PROJECT_REF.supabase.co';
-const SUPABASE_ANON_KEY = 'YOUR_ANON_PUBLIC_KEY_HERE';
+const SUPABASE_URL = 'https://rjmbqrjwdbbfohnippnz.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_jiA_NOuX6R4cpK2yFNAgDA_HMeHYL-K';
 
 // Initialize Supabase client (available globally as `supabase`)
 // The CDN script tag above already loads the supabase global; we assign to it here.
