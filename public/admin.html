@@ -482,6 +482,7 @@
           const pointsByStudent = new Map();
           progressRows.forEach(row => pointsByStudent.set(row.student_id, (pointsByStudent.get(row.student_id) || 0) + (row.points_claimed || 0)));
           contentRows.forEach(row => pointsByStudent.set(row.student_id, (pointsByStudent.get(row.student_id) || 0) + (row.points_earned || 0)));
+          feedbackRows.forEach(row => pointsByStudent.set(row.student_id, (pointsByStudent.get(row.student_id) || 0) + 2));
           allStudents = (profilesResult.data || []).map(profile => {
             const myProgress = progressRows.filter(row => row.student_id === profile.id);
             const myContent = contentRows.filter(row => row.student_id === profile.id);
