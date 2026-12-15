@@ -7,11 +7,15 @@ async function hashPassword(password) {
 }
 
 async function getSchoolByCode(schoolCode) {
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from('schools')
     .select('id, name, code, email_domain')
     .eq('code', schoolCode)
     .single();
+  if (error || !data) {
+    const retry = await supabase.from('schools').select('id, name, code').eq('code', schoolCode).maybeSingle();
+    if (retry.data) return { ...retry.data, email_domain: null };
+  }
   if (error || !data) {
     if (error && (error.code === '42501' || /permission/i.test(error.message || ''))) {
       throw new Error('Your school database is not public yet. Run sql/fix_public_access.sql in Supabase (see SETUP_SUPABASE.md), then try again.');

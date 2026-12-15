@@ -122,3 +122,19 @@ password only with authorized volunteers/project leads.
   in Settings → API.
 - `sql/schema.sql` is an older, unused draft based on Supabase Auth.
   **Use `sql/setup.sql`** — it matches how the website code works today.
+
+## Already set up? Apply the latest update
+
+If your project was created before the panels gained student emails, feedback
+replies, activity tracking, and separate panel passwords, run
+`sql/fix_public_access.sql` once more in the SQL Editor (it is safe to
+re-run and does not overwrite your data). It adds the feedback reply columns,
+the `activity_events` table used for last-activity / riddle right-vs-wrong
+stats, and a `project_lead_password` row used only by the project lead
+(admin) unlock — the volunteer panel keeps using
+`volunteer_panel_password`, which you change from the admin page.
+
+Default passwords seeded by the scripts (change them before real use):
+
+- Project lead (admin): `change-this-project-lead-password`
+- Volunteer panel: `change-this-panel-password`

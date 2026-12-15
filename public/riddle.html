@@ -121,6 +121,7 @@
             document.getElementById('timer').textContent = 'Done';
             return;
           }
+          recordStudentActivity(profile.id, 'riddle_started', month);
           startRiddle();
         } catch (error) {
           showAlert(error.message || 'The riddle could not be loaded. Please try again.');

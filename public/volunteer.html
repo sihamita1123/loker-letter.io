@@ -29,7 +29,7 @@
       <header class="page-header"><div><h1>Volunteer workspace.</h1><p>Monthly distribution, documented service, and pending rewards in one place.</p></div><div class="page-header-actions"><button class="btn btn-outline" type="button" id="refresh-tools"><span class="material-symbols-outlined icon icon-sm">refresh</span> Refresh</button></div></header>
       <div class="staff-grid">
         <section class="panel" aria-labelledby="distribution-title">
-          <header class="panel-header"><div><h2 id="distribution-title"><span class="material-symbols-outlined icon icon-sm icon-primary">inventory_2</span> Monthly letter distribution</h2><p>Review students and monthly task activity for the selected letter cycle.</p></div></header>
+          <header class="panel-header"><div><h2 id="distribution-title"><span class="material-symbols-outlined icon icon-sm icon-primary">inventory_2</span> Monthly letter distribution</h2><p>Review students, emails, monthly task progress, last activity, and riddle wins for the selected letter cycle.</p></div></header>
           <div class="tool-filters"><div class="form-group"><label for="distro-month">Letter month</label><input type="month" id="distro-month"></div><button class="btn btn-secondary" type="button" id="load-distribution"><span class="material-symbols-outlined icon icon-sm">search</span> Load list</button></div>
           <div id="distro-list" style="margin-top:22px;"><div class="empty-state"><span class="material-symbols-outlined icon icon-lg">calendar_month</span><h3>Choose a month to begin</h3><p>The distribution ledger will appear here.</p></div></div>
         </section>
@@ -50,7 +50,9 @@
         </section>
 
         <section class="panel" aria-labelledby="vol-feedback-title">
-          <header class="panel-header"><div><h2 id="vol-feedback-title"><span class="material-symbols-outlined icon icon-sm icon-primary">rate_review</span> Student feedback</h2><p>Live ratings and comments from students. Post a reply so they know they were heard — they will see it on their feedback page.</p></div><button class="btn btn-outline btn-sm" type="button" id="refresh-feedback"><span class="material-symbols-outlined icon icon-sm">refresh</span> Refresh</button></header>
+          <header class="panel-header"><div><h2 id="vol-feedback-title"><span class="material-symbols-outlined icon icon-sm icon-primary">rate_review</span> Student feedback</h2><p>Live ratings and comments from students. Post a reply to respond to this student. Reviews are visible here and to the project lead only.</p></div><button class="btn btn-outline btn-sm" type="button" id="refresh-feedback"><span class="material-symbols-outlined icon icon-sm">refresh</span> Refresh</button></header>
+          <div id="vol-feedback-stats" class="panel-stats"></div>
+          <div id="vol-riddle-stats" class="panel-stats"></div>
           <div id="vol-feedback-list"><div class="empty-state"><span class="material-symbols-outlined icon icon-lg">rate_review</span><h3>Loading student feedback</h3><p>New comments appear here automatically.</p></div></div>
           <p class="muted small" style="margin-top:12px;">Auto-refreshes every 30 seconds while the panel is unlocked.</p>
         </section>
@@ -112,21 +114,76 @@
         const monthInput = document.getElementById('distro-month').value;
         if (!monthInput) { showAlert('Choose a letter month first.'); return; }
         const list = document.getElementById('distro-list');
+        const monthKey = `${monthInput}-01`;
         setLoader(true);
         try {
-          const [profilesResult, progressResult] = await Promise.all([
-            supabase.from('profiles').select('id, locker_number, full_name, preferred_language, schools(name)').order('locker_number', { ascending: true }),
-            supabase.from('monthly_progress').select('student_id').eq('month_date', `${monthInput}-01`)
+          const [profilesResult, progressResult, contentResult, feedbackResult, activityResult] = await Promise.all([
+            supabase.from('profiles').select('id, locker_number, full_name, email, preferred_language, schools(name)').order('locker_number', { ascending: true }),
+            supabase.from('monthly_progress').select('student_id, claimed_at').eq('month_date', monthKey),
+            supabase.from('content_points').select('student_id, activity_type, points_earned, created_at').eq('month_date', monthKey),
+            supabase.from('feedback').select('student_id, created_at').eq('month_date', monthKey),
+            supabase.from('activity_events').select('student_id, activity_type, created_at').eq('month_date', monthKey).order('created_at', { ascending: false })
           ]);
           if (profilesResult.error) throw profilesResult.error;
           if (progressResult.error) throw progressResult.error;
+          if (contentResult.error) throw contentResult.error;
+          if (feedbackResult.error) throw feedbackResult.error;
+          const activityRows = activityResult.error ? [] : (activityResult.data || []);
           const profiles = profilesResult.data || [];
-          const claimedIds = new Set((progressResult.data || []).map(item => item.student_id));
           if (profiles.length === 0) {
             list.innerHTML = '<div class="empty-state"><span class="material-symbols-outlined icon icon-lg">inventory_2</span><h3>No students found</h3><p>Registered students will appear in this ledger.</p></div>';
             return;
           }
-          list.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Locker</th><th>Student</th><th>Language</th><th>School</th><th>Monthly tasks</th></tr></thead><tbody>${profiles.map(profile => `<tr><td><strong>#${profile.locker_number}</strong></td><td>${escapeHtml(profile.full_name)}</td><td>${escapeHtml(profile.preferred_language)}</td><td>${escapeHtml(profile.schools?.name || '—')}</td><td><span class="status ${claimedIds.has(profile.id) ? 'done' : 'pending'}">${claimedIds.has(profile.id) ? 'Done' : 'Pending'}</span></td></tr>`).join('')}</tbody></table></div>`;
+          const activityLabel = {
+            riddle_started: 'Started the riddle',
+            riddle_wrong: 'Answered the riddle (wrong)',
+            riddle_correct: 'Won the riddle',
+            story_started: 'Opened the story',
+            story_completed: 'Finished the story',
+            goal_completed: 'Completed the monthly goal'
+          };
+          const tick = done => done ? '\u2713' : '\u2014';
+          const progressRows = progressResult.data || [];
+          const contentRows = contentResult.data || [];
+          const feedbackRows = feedbackResult.data || [];
+          const rows = profiles.map(profile => {
+            const myEvents = activityRows.filter(row => row.student_id === profile.id);
+            const myContent = contentRows.filter(row => row.student_id === profile.id);
+            const goalDone = progressRows.some(row => row.student_id === profile.id);
+            const storyRow = myContent.find(row => row.activity_type === 'story');
+            const riddleWin = myContent
+              .filter(row => row.activity_type === 'riddle' && (row.points_earned || 0) > 0)
+              .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0];
+            const feedbackDone = feedbackRows.some(row => row.student_id === profile.id);
+            const doneCount = [goalDone, !!storyRow, !!riddleWin, feedbackDone].filter(Boolean).length;
+            const candidates = [];
+            progressRows.filter(row => row.student_id === profile.id).forEach(row => {
+              if (row.claimed_at) candidates.push({ at: row.claimed_at, label: 'Completed the monthly goal' });
+            });
+            myContent.forEach(row => {
+              if (!row.created_at) return;
+              const label = row.activity_type === 'story' ? 'Finished the story' : ((row.points_earned || 0) > 0 ? 'Won the riddle' : 'Answered the riddle');
+              candidates.push({ at: row.created_at, label });
+            });
+            feedbackRows.filter(row => row.student_id === profile.id).forEach(row => {
+              if (row.created_at) candidates.push({ at: row.created_at, label: 'Gave feedback' });
+            });
+            myEvents.forEach(row => {
+              if (row.created_at) candidates.push({ at: row.created_at, label: activityLabel[row.activity_type] || row.activity_type });
+            });
+            candidates.sort((a, b) => new Date(b.at) - new Date(a.at));
+            const toFinish = [];
+            if (!riddleWin && myEvents.some(row => row.activity_type === 'riddle_started' || row.activity_type === 'riddle_wrong')) toFinish.push('Riddle');
+            if (!storyRow && myEvents.some(row => row.activity_type === 'story_started')) toFinish.push('Story');
+            return { profile, doneCount, goalDone, storyDone: !!storyRow, riddleWin, feedbackDone, last: candidates[0], toFinish };
+          });
+          list.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Locker</th><th>Student</th><th>Email</th><th>Language</th><th>School</th><th>Monthly tasks</th><th>Last activity</th><th>Riddle</th></tr></thead><tbody>${rows.map(row => {
+            const student = row.profile;
+            const tasks = `<strong>${row.doneCount}/4</strong> <span class="task-breakdown">Goal ${tick(row.goalDone)} \u00b7 Story ${tick(row.storyDone)} \u00b7 Riddle ${tick(!!row.riddleWin)} \u00b7 Feedback ${tick(row.feedbackDone)}${row.toFinish.length ? `<br>To finish: ${escapeHtml(row.toFinish.join(' \u00b7 '))}` : ''}</span>`;
+            const lastText = row.last ? `${escapeHtml(row.last.label)} \u00b7 ${new Date(row.last.at).toLocaleDateString()}` : '\u2014';
+            const riddleText = row.riddleWin ? `Won \u00b7 ${new Date(row.riddleWin.created_at).toLocaleDateString()}` : 'Not yet';
+            return `<tr><td><strong>#${student.locker_number}</strong></td><td>${escapeHtml(student.full_name)}</td><td>${escapeHtml(student.email || '\u2014')}</td><td>${escapeHtml(student.preferred_language || '\u2014')}</td><td>${escapeHtml(student.schools?.name || '\u2014')}</td><td>${tasks}</td><td>${lastText}</td><td>${riddleText}</td></tr>`;
+          }).join('')}</tbody></table></div>`;
         } catch (error) { showAlert(error.message || 'Distribution could not be loaded.'); }
         finally { setLoader(false); }
       });
@@ -200,15 +257,87 @@
         } finally { setLoader(false); }
       }
 
+      function volStatChip(label, value) {
+        const el = document.createElement('span');
+        el.className = 'panel-stat-chip';
+        el.append(document.createTextNode(label + ' '));
+        const strong = document.createElement('strong');
+        strong.textContent = value;
+        el.appendChild(strong);
+        return el;
+      }
+
+      function renderVolRatingStats(ratings) {
+        const wrap = document.getElementById('vol-feedback-stats');
+        if (!wrap) return;
+        const total = ratings.length;
+        const counts = [0, 0, 0, 0, 0, 0];
+        let sum = 0;
+        ratings.forEach(rating => {
+          const value = Math.max(0, Math.min(5, rating || 0));
+          counts[value] += 1;
+          sum += value;
+        });
+        let mode = 0;
+        for (let star = 1; star <= 5; star += 1) if (counts[star] >= counts[mode]) mode = star;
+        wrap.textContent = '';
+        wrap.append(
+          volStatChip('Total reviews', fmtPoints(total)),
+          volStatChip('Average', total ? `${(sum / total).toFixed(1)} / 5` : '\u2014'),
+          volStatChip('Most common', total ? `\u2605 ${mode}` : '\u2014'),
+          volStatChip('Breakdown', `5\u2605: ${counts[5]} \u00b7 4\u2605: ${counts[4]} \u00b7 3\u2605: ${counts[3]} \u00b7 2\u2605: ${counts[2]} \u00b7 1\u2605: ${counts[1]}`)
+        );
+      }
+
+      function renderVolRiddleStats(events) {
+        const wrap = document.getElementById('vol-riddle-stats');
+        if (!wrap) return;
+        const right = events.filter(row => row.activity_type === 'riddle_correct');
+        const wrong = events.filter(row => row.activity_type === 'riddle_wrong');
+        const solvers = new Set(right.map(row => row.student_id)).size;
+        wrap.textContent = '';
+        wrap.append(
+          volStatChip('Riddle right', `${right.length} attempt(s) \u00b7 ${solvers} student(s) solved`),
+          volStatChip('Riddle wrong', `${wrong.length} attempt(s)`)
+        );
+      }
+
+      async function loadVolunteerStats() {
+        try {
+          const allRatings = await supabase.from('feedback').select('rating');
+          renderVolRatingStats(allRatings.error ? [] : (allRatings.data || []).map(row => row.rating || 0));
+          const riddleEvents = await supabase.from('activity_events').select('student_id, activity_type').in('activity_type', ['riddle_correct', 'riddle_wrong']);
+          renderVolRiddleStats(riddleEvents.error ? [] : (riddleEvents.data || []));
+        } catch (error) {
+          renderVolRatingStats([]);
+          renderVolRiddleStats([]);
+        }
+      }
+
       async function loadVolunteerFeedback() {
         if (!feedbackList) return;
+        loadVolunteerStats();
         try {
-          const { data, error } = await supabase
+          let data;
+          const full = await supabase
             .from('feedback')
             .select('id, rating, review, month_date, created_at, volunteer_reply, replied_by, replied_at, profiles(full_name, locker_number, preferred_language, schools(name))')
             .order('created_at', { ascending: false })
             .limit(50);
-          if (error) throw error;
+          if (!full.error && full.data) {
+            data = full.data;
+          } else {
+            const basic = await supabase.from('feedback').select('id, rating, review, month_date, created_at, student_id')
+              .order('created_at', { ascending: false }).limit(50);
+            if (basic.error) throw basic.error;
+            data = basic.data || [];
+            const ids = [...new Set(data.map(item => item.student_id).filter(Boolean))];
+            if (ids.length) {
+              const people = await supabase.from('profiles').select('id, full_name, locker_number, preferred_language, schools(name)').in('id', ids);
+              const byId = new Map((people.data || []).map(person => [person.id, person]));
+              data.forEach(item => { item.profiles = byId.get(item.student_id) || {}; });
+            }
+          }
           feedbackList.innerHTML = '';
           if (!data || data.length === 0) {
             const empty = document.createElement('div');

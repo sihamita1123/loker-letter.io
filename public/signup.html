@@ -89,8 +89,20 @@
       const LANGUAGES = [
         { name: 'English', code: 'en' }, { name: 'French', code: 'fr' }, { name: 'German', code: 'de' },
         { name: 'Somali', code: 'so' }, { name: 'Dutch', code: 'nl' }, { name: 'Arabic', code: 'ar' },
-        { name: 'Mandarin', code: 'zh' }, { name: 'Spanish', code: 'es' }, { name: 'Cree (Indigenous)', code: 'cr' },
-        { name: 'Inuktitut (Indigenous)', code: 'iu' }, { name: 'Ojibwe (Indigenous)', code: 'oj' }
+        { name: 'Mandarin', code: 'zh' }, { name: 'Spanish', code: 'es' }, { name: 'Portuguese', code: 'pt' },
+        { name: 'Italian', code: 'it' }, { name: 'Ukrainian', code: 'uk' }, { name: 'Russian', code: 'ru' },
+        { name: 'Polish', code: 'pl' }, { name: 'Greek', code: 'el' }, { name: 'Romanian', code: 'ro' },
+        { name: 'Serbian', code: 'sr' }, { name: 'Punjabi', code: 'pa' }, { name: 'Hindi', code: 'hi' },
+        { name: 'Urdu', code: 'ur' }, { name: 'Tamil', code: 'ta' }, { name: 'Telugu', code: 'te' },
+        { name: 'Bengali', code: 'bn' }, { name: 'Gujarati', code: 'gu' }, { name: 'Marathi', code: 'mr' },
+        { name: 'Malayalam', code: 'ml' }, { name: 'Kannada', code: 'kn' }, { name: 'Nepali', code: 'ne' },
+        { name: 'Pashto', code: 'ps' }, { name: 'Persian (Farsi)', code: 'fa' }, { name: 'Sinhala', code: 'si' },
+        { name: 'Filipino (Tagalog)', code: 'tl' }, { name: 'Cantonese', code: 'yue' }, { name: 'Korean', code: 'ko' },
+        { name: 'Japanese', code: 'ja' }, { name: 'Vietnamese', code: 'vi' }, { name: 'Khmer', code: 'km' },
+        { name: 'Thai', code: 'th' }, { name: 'Indonesian', code: 'id' }, { name: 'Amharic', code: 'am' },
+        { name: 'Tigrinya', code: 'ti' }, { name: 'Swahili', code: 'sw' }, { name: 'Hausa', code: 'ha' },
+        { name: 'Yoruba', code: 'yo' }, { name: 'Igbo', code: 'ig' },
+        { name: 'Cree (Indigenous)', code: 'cr' }, { name: 'Inuktitut (Indigenous)', code: 'iu' }, { name: 'Ojibwe (Indigenous)', code: 'oj' }
       ];
       const form = document.getElementById('signup-form');
       const schoolSelect = document.getElementById('signup-school');
@@ -117,7 +129,9 @@
 
       async function loadSchools() {
         const status = document.getElementById('school-status');
-        const { data, error } = await supabase.from('schools').select('id, name, code, email_domain').eq('is_active', true).order('name');
+        let result = await supabase.from('schools').select('id, name, code, email_domain').eq('is_active', true).order('name');
+        if (result.error) result = await supabase.from('schools').select('id, name, code, email_domain').order('name');
+        const { data, error } = result;
         if (error || !data || data.length === 0) {
           if (status) status.textContent = error
             ? 'Schools could not be loaded. If you just set up Supabase, run sql/fix_public_access.sql (see SETUP_SUPABASE.md).'

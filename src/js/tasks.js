@@ -1,4 +1,16 @@
 // Monthly achievement, story, and riddle operations.
+async function recordStudentActivity(studentId, activityType, monthKey) {
+  if (!studentId || !activityType) return;
+  try {
+    await supabase.from('activity_events').insert({
+      student_id: studentId,
+      activity_type: activityType,
+      month_date: monthKey || currentMonthKey()
+    });
+  } catch (error) {
+    // Activity table may not exist until the setup SQL is run; never block the task itself.
+  }
+}
 async function checkCooldown(studentId, monthKey) {
   const { data: progress, error } = await supabase
     .from('monthly_progress')
@@ -33,6 +45,7 @@ async function submitMonthlyTask(studentId, monthKey, achievement, upcomingGoal)
     claimed_at: new Date().toISOString()
   }, { onConflict: 'student_id, month_date' });
   if (error) throw error;
+  recordStudentActivity(studentId, 'goal_completed', monthKey);
   return { pointsEarned: 12 };
 }
 
@@ -44,6 +57,7 @@ async function claimStoryPoints(studentId, monthKey) {
     points_earned: 2
   }, { onConflict: 'student_id, month_date, activity_type' });
   if (error) throw error;
+  recordStudentActivity(studentId, 'story_completed', monthKey);
   return { pointsEarned: 2 };
 }
 
@@ -56,6 +70,7 @@ async function submitRiddle(studentId, monthKey, answer, correctAnswer) {
     points_earned: isCorrect ? 6 : 0
   }, { onConflict: 'student_id, month_date, activity_type' });
   if (error) throw error;
+  recordStudentActivity(studentId, isCorrect ? 'riddle_correct' : 'riddle_wrong', monthKey);
   return { pointsEarned: isCorrect ? 6 : 0, correct: isCorrect, correctAnswer };
 }
 

@@ -115,6 +115,7 @@
             storyButton.textContent = 'Story completed';
             document.getElementById('story-status').textContent = 'You already claimed this month’s story points.';
           }
+          if (!story) recordStudentActivity(profile.id, 'story_started', month);
           await refreshCooldown();
         } catch (error) {
           showAlert(error.message || 'This month’s activities could not be loaded.');

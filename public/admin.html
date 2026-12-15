@@ -40,16 +40,25 @@
       </section>
 
       <section class="panel" aria-labelledby="students-title" style="margin-bottom:20px;">
-        <header class="panel-header"><div><h2 id="students-title"><span class="material-symbols-outlined icon icon-sm icon-primary">group</span> Students</h2><p>Every registered student account, with total points earned from monthly tasks and activities.</p></div></header>
+        <header class="panel-header"><div><h2 id="students-title"><span class="material-symbols-outlined icon icon-sm icon-primary">group</span> Students</h2><p>Every registered student account — email, monthly tasks, last activity, riddle wins, and total points.</p></div></header>
         <div class="form-group student-search"><label for="student-search">Search students</label><input type="search" id="student-search" placeholder="Search by name or locker number…" autocomplete="off"></div>
-        <div class="table-scroll" style="margin-top:16px;"><table class="data-table"><thead><tr><th>Student</th><th>Locker</th><th>School</th><th>Language</th><th>Joined</th><th class="num">Total points</th></tr></thead><tbody id="student-list-body"><tr><td class="muted" colspan="6">Loading students…</td></tr></tbody></table></div>
+        <div class="table-scroll" style="margin-top:16px;"><table class="data-table"><thead><tr><th>Student</th><th>Locker</th><th>School</th><th>Email</th><th>Language</th><th>Joined</th><th>Monthly tasks</th><th>Last activity</th><th>Riddle</th><th class="num">Total points</th></tr></thead><tbody id="student-list-body"><tr><td class="muted" colspan="10">Loading students…</td></tr></tbody></table></div>
         <p class="muted small" id="student-count" role="status"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="admin-feedback-title" style="margin-bottom:20px;">
+        <header class="panel-header"><div><h2 id="admin-feedback-title"><span class="material-symbols-outlined icon icon-sm icon-primary">rate_review</span> Student feedback</h2><p>Live ratings and comments from students, with rating and riddle answer stats. Reviews appear here and on the volunteer panel only.</p></div><button class="btn btn-outline btn-sm" type="button" id="refresh-admin-feedback">Refresh</button></header>
+        <div id="admin-feedback-stats" class="panel-stats"></div>
+        <div id="admin-riddle-stats" class="panel-stats"></div>
+        <div id="admin-feedback-list"><div class="empty-state"><span class="material-symbols-outlined icon icon-lg">rate_review</span><h3>Loading student feedback</h3><p>New comments appear here live.</p></div></div>
       </section>
 
       <div class="task-layout">
         <section class="panel" aria-labelledby="password-title">
           <header class="panel-header"><div><h2 id="password-title"><span class="material-symbols-outlined icon icon-sm icon-primary">lock</span> Volunteer panel password</h2><p>Share updates with the project lead and authorized volunteers through a trusted channel.</p></div></header>
-          <form id="password-form"><div class="form-group"><label for="new-panel-pass">New panel password</label><input type="password" id="new-panel-pass" autocomplete="new-password" placeholder="At least 4 characters" minlength="4" required></div><button class="btn" type="submit">Update panel password</button><div id="panel-pass-result" role="status"></div></form>
+          <div class="form-group"><label for="current-panel-pass">Current volunteer panel password (project lead only)</label><input type="text" id="current-panel-pass" readonly placeholder="Loading…"></div>
+          <p class="muted small">The project lead password is locked and can only be changed in the Supabase admin_settings table (project_lead_password) — never here. The field below updates the separate volunteer panel password.</p>
+          <form id="password-form"><div class="form-group"><label for="new-panel-pass">New panel password (volunteer)</label><input type="password" id="new-panel-pass" autocomplete="new-password" placeholder="At least 4 characters" minlength="4" required></div><button class="btn" type="submit">Update panel password</button><div id="panel-pass-result" role="status"></div></form>
         </section>
 
         <section class="panel" aria-labelledby="school-title">
@@ -90,9 +99,14 @@
         const password = document.getElementById('admin-pass').value;
         setLoader(true);
         try {
-          const { data, error } = await supabase.from('admin_settings').select('setting_value').eq('setting_key', 'volunteer_panel_password').single();
-          if (error || !data) throw new Error('Admin settings are not configured. Check the project setup.');
-          if (password !== data.setting_value) throw new Error('That admin password is not correct. Try again.');
+          const lead = await supabase.from('admin_settings').select('setting_value').eq('setting_key', 'project_lead_password').maybeSingle();
+          let expected = lead.data ? lead.data.setting_value : null;
+          if (!expected) {
+            const volunteer = await supabase.from('admin_settings').select('setting_value').eq('setting_key', 'volunteer_panel_password').maybeSingle();
+            expected = volunteer.data ? volunteer.data.setting_value : null;
+          }
+          if (!expected) throw new Error('Admin settings are not configured. Check the project setup.');
+          if (password !== expected) throw new Error('That project lead password is not correct. Try again.');
           document.getElementById('admin-pass').value = '';
           setUnlocked(true);
           showAlert('Project lead settings unlocked.', 'success');
@@ -100,6 +114,7 @@
         finally { setLoader(false); }
       });
       lockButton.addEventListener('click', () => setUnlocked(false));
+      document.getElementById('refresh-admin-feedback')?.addEventListener('click', loadAdminFeedback);
       document.getElementById('refresh-overview').addEventListener('click', loadOverview);
 
       document.getElementById('password-form').addEventListener('submit', async event => {
@@ -115,6 +130,7 @@
           const result = document.getElementById('panel-pass-result');
           result.className = 'notice text-success';
           result.textContent = 'Panel password updated. Share it only with authorized project leads and volunteers.';
+          loadPanelPasswordDisplay();
           showAlert('Panel password updated.', 'success');
         } catch (error) { showAlert(error.message || 'Password could not be updated.'); }
         finally { setLoader(false); }
@@ -140,7 +156,17 @@
         finally { setLoader(false); }
       });
 
+      async function loadPanelPasswordDisplay() {
+        const input = document.getElementById('current-panel-pass');
+        if (!input) return;
+        try {
+          const { data } = await supabase.from('admin_settings').select('setting_value').eq('setting_key', 'volunteer_panel_password').maybeSingle();
+          input.value = data ? data.setting_value : 'Not set';
+        } catch (error) { input.value = 'Could not load'; }
+      }
+
       async function loadOverview() {
+        loadPanelPasswordDisplay();
         setLoader(true);
         try {
           const [profiles, progress, feedback, rewards, schools] = await Promise.all([
@@ -156,6 +182,7 @@
           document.getElementById('stat-feedback').textContent = fmtPoints(feedback.count);
           document.getElementById('stat-rewards').textContent = fmtPoints(rewards.count);
           await loadStudents();
+          loadAdminFeedback();
           const list = document.getElementById('school-list');
           list.innerHTML = '';
           if (!schools.data || schools.data.length === 0) {
@@ -265,6 +292,117 @@
         finally { setLoader(false); }
       }
 
+      function adminStatChip(label, value) {
+        const el = document.createElement('span');
+        el.className = 'panel-stat-chip';
+        el.append(document.createTextNode(label + ' '));
+        const strong = document.createElement('strong');
+        strong.textContent = value;
+        el.appendChild(strong);
+        return el;
+      }
+
+      function renderRatingStats(containerId, ratings) {
+        const wrap = document.getElementById(containerId);
+        if (!wrap) return;
+        const total = ratings.length;
+        const counts = [0, 0, 0, 0, 0, 0];
+        let sum = 0;
+        ratings.forEach(rating => {
+          const value = Math.max(0, Math.min(5, rating || 0));
+          counts[value] += 1;
+          sum += value;
+        });
+        let mode = 0;
+        for (let star = 1; star <= 5; star += 1) if (counts[star] >= counts[mode]) mode = star;
+        wrap.textContent = '';
+        wrap.append(
+          adminStatChip('Total reviews', fmtPoints(total)),
+          adminStatChip('Average', total ? `${(sum / total).toFixed(1)} / 5` : '\u2014'),
+          adminStatChip('Most common', total ? `\u2605 ${mode}` : '\u2014'),
+          adminStatChip('Breakdown', `5\u2605: ${counts[5]} \u00b7 4\u2605: ${counts[4]} \u00b7 3\u2605: ${counts[3]} \u00b7 2\u2605: ${counts[2]} \u00b7 1\u2605: ${counts[1]}`)
+        );
+      }
+
+      function renderRiddleStats(containerId, events) {
+        const wrap = document.getElementById(containerId);
+        if (!wrap) return;
+        const right = events.filter(row => row.activity_type === 'riddle_correct');
+        const wrong = events.filter(row => row.activity_type === 'riddle_wrong');
+        const solvers = new Set(right.map(row => row.student_id)).size;
+        wrap.textContent = '';
+        wrap.append(
+          adminStatChip('Riddle right', `${right.length} attempt(s) \u00b7 ${solvers} student(s) solved`),
+          adminStatChip('Riddle wrong', `${wrong.length} attempt(s)`)
+        );
+      }
+
+      async function loadAdminFeedback() {
+        const list = document.getElementById('admin-feedback-list');
+        if (!list) return;
+        try {
+          let items;
+          const full = await supabase.from('feedback')
+            .select('id, rating, review, month_date, created_at, student_id, volunteer_reply, replied_by, profiles(full_name, locker_number, schools(name))')
+            .order('created_at', { ascending: false }).limit(50);
+          if (!full.error && full.data) {
+            items = full.data;
+          } else {
+            const basic = await supabase.from('feedback').select('id, rating, review, month_date, created_at, student_id')
+              .order('created_at', { ascending: false }).limit(50);
+            if (basic.error) throw basic.error;
+            items = basic.data || [];
+            const ids = [...new Set(items.map(item => item.student_id).filter(Boolean))];
+            if (ids.length) {
+              const people = await supabase.from('profiles').select('id, full_name, locker_number, schools(name)').in('id', ids);
+              const byId = new Map((people.data || []).map(person => [person.id, person]));
+              items.forEach(item => { item.profiles = byId.get(item.student_id) || {}; });
+            }
+          }
+          list.textContent = '';
+          if (!items.length) {
+            list.innerHTML = '<div class="empty-state"><span class="material-symbols-outlined icon icon-lg">rate_review</span><h3>No student feedback yet</h3><p>Ratings and comments from students will appear here.</p></div>';
+          } else {
+            items.forEach(item => {
+              const card = document.createElement('article');
+              card.className = 'vol-feedback-card';
+              const profile = item.profiles || {};
+              const rating = Math.max(0, Math.min(5, item.rating || 0));
+              const stars = document.createElement('span');
+              stars.className = 'vol-stars';
+              stars.textContent = '\u2605'.repeat(rating) + '\u2606'.repeat(5 - rating);
+              stars.setAttribute('aria-label', `${item.rating || 0} out of 5 stars`);
+              const meta = document.createElement('p');
+              meta.className = 'vol-feedback-meta';
+              const when = item.created_at ? new Date(item.created_at).toLocaleString() : '';
+              meta.textContent = `${profile.full_name || 'Student'} \u00b7 Locker ${profile.locker_number ?? '\u2014'} \u00b7 ${profile.schools?.name || ''} \u00b7 ${when}`;
+              const review = document.createElement('p');
+              review.textContent = item.review && item.review.trim() ? item.review : 'No written comment.';
+              card.append(stars, meta, review);
+              if (item.volunteer_reply && item.volunteer_reply.trim()) {
+                const reply = document.createElement('div');
+                reply.className = 'vol-reply';
+                const label = document.createElement('strong');
+                label.textContent = item.replied_by ? `${item.replied_by} replied` : 'Volunteer reply';
+                const text = document.createElement('p');
+                text.textContent = item.volunteer_reply;
+                reply.append(label, text);
+                card.appendChild(reply);
+              }
+              list.appendChild(card);
+            });
+          }
+          const allRatings = await supabase.from('feedback').select('rating');
+          renderRatingStats('admin-feedback-stats', (allRatings.data || []).map(row => row.rating || 0));
+          const riddleEvents = await supabase.from('activity_events').select('student_id, activity_type').in('activity_type', ['riddle_correct', 'riddle_wrong']);
+          renderRiddleStats('admin-riddle-stats', riddleEvents.error ? [] : (riddleEvents.data || []));
+        } catch (error) {
+          list.innerHTML = '<div class="empty-state"><span class="material-symbols-outlined icon icon-lg icon-danger">error</span><h3>Feedback could not be loaded</h3><p>Run sql/fix_public_access.sql, then press Refresh.</p></div>';
+          renderRatingStats('admin-feedback-stats', []);
+          renderRiddleStats('admin-riddle-stats', []);
+        }
+      }
+
       let allStudents = [];
 
       function renderStudents(query = '') {
@@ -274,10 +412,11 @@
         const needle = query.trim().toLowerCase();
         const rows = allStudents.filter(student => !needle
           || student.full_name.toLowerCase().includes(needle)
-          || String(student.locker_number).includes(needle));
+          || String(student.locker_number).includes(needle)
+          || (student.email || '').toLowerCase().includes(needle));
         body.innerHTML = '';
         if (rows.length === 0) {
-          body.innerHTML = `<tr><td class="muted" colspan="6">${allStudents.length ? 'No students match your search.' : 'No students registered yet.'}</td></tr>`;
+          body.innerHTML = `<tr><td class="muted" colspan="10">${allStudents.length ? 'No students match your search.' : 'No students registered yet.'}</td></tr>`;
         } else {
           rows.forEach(student => {
             const row = document.createElement('tr');
@@ -285,14 +424,28 @@
               student.full_name,
               String(student.locker_number),
               student.schoolName,
-              student.preferred_language || '—',
+              student.email || '\u2014',
+              student.preferred_language || '\u2014',
               student.joined,
+              student.tasksText,
+              student.lastActivity,
+              student.riddleWon,
               fmtPoints(student.points)
             ];
             cells.forEach((value, index) => {
               const cell = document.createElement('td');
-              cell.textContent = value;
-              if (index === 5) cell.className = 'num tabular';
+              if (index === 7 && student.toFinish && student.toFinish !== '\u2014') {
+                const main = document.createElement('span');
+                main.textContent = value;
+                const more = document.createElement('span');
+                more.className = 'task-breakdown';
+                more.textContent = `To finish: ${student.toFinish}`;
+                cell.append(main, document.createElement('br'), more);
+              } else {
+                cell.textContent = value;
+              }
+              if (index === 6) cell.className = 'task-breakdown';
+              if (index === 9) cell.className = 'num tabular';
               row.appendChild(cell);
             });
             body.appendChild(row);
@@ -304,26 +457,77 @@
       async function loadStudents() {
         const body = document.getElementById('student-list-body');
         try {
-          const [profilesResult, progressResult, contentResult] = await Promise.all([
-            supabase.from('profiles').select('id, locker_number, full_name, preferred_language, created_at, schools(name)').order('locker_number', { ascending: true }),
-            supabase.from('monthly_progress').select('student_id, points_claimed'),
-            supabase.from('content_points').select('student_id, points_earned')
+          const currentMonth = currentMonthKey();
+          const monthOf = value => String(value || '').slice(0, 10);
+          const activityLabel = {
+            riddle_started: 'Started the riddle',
+            riddle_wrong: 'Answered the riddle (wrong)',
+            riddle_correct: 'Won the riddle',
+            story_started: 'Opened the story',
+            story_completed: 'Finished the story',
+            goal_completed: 'Completed the monthly goal'
+          };
+          const [profilesResult, progressResult, contentResult, feedbackResult, activityResult] = await Promise.all([
+            supabase.from('profiles').select('id, locker_number, full_name, email, preferred_language, created_at, schools(name)').order('locker_number', { ascending: true }),
+            supabase.from('monthly_progress').select('student_id, points_claimed, month_date, claimed_at'),
+            supabase.from('content_points').select('student_id, points_earned, activity_type, month_date, created_at'),
+            supabase.from('feedback').select('student_id, month_date, created_at'),
+            supabase.from('activity_events').select('student_id, activity_type, month_date, created_at').order('created_at', { ascending: false })
           ]);
-          for (const result of [profilesResult, progressResult, contentResult]) if (result.error) throw result.error;
+          for (const result of [profilesResult, progressResult, contentResult, feedbackResult]) if (result.error) throw result.error;
+          const activityRows = activityResult.error ? [] : (activityResult.data || []);
+          const progressRows = progressResult.data || [];
+          const contentRows = contentResult.data || [];
+          const feedbackRows = feedbackResult.data || [];
           const pointsByStudent = new Map();
-          (progressResult.data || []).forEach(row => pointsByStudent.set(row.student_id, (pointsByStudent.get(row.student_id) || 0) + (row.points_claimed || 0)));
-          (contentResult.data || []).forEach(row => pointsByStudent.set(row.student_id, (pointsByStudent.get(row.student_id) || 0) + (row.points_earned || 0)));
-          allStudents = (profilesResult.data || []).map(profile => ({
-            full_name: profile.full_name || '—',
-            locker_number: profile.locker_number,
-            schoolName: profile.schools?.name || '—',
-            preferred_language: profile.preferred_language || '',
-            joined: profile.created_at ? new Date(profile.created_at).toLocaleDateString() : '—',
-            points: pointsByStudent.get(profile.id) || 0
-          }));
+          progressRows.forEach(row => pointsByStudent.set(row.student_id, (pointsByStudent.get(row.student_id) || 0) + (row.points_claimed || 0)));
+          contentRows.forEach(row => pointsByStudent.set(row.student_id, (pointsByStudent.get(row.student_id) || 0) + (row.points_earned || 0)));
+          allStudents = (profilesResult.data || []).map(profile => {
+            const myProgress = progressRows.filter(row => row.student_id === profile.id);
+            const myContent = contentRows.filter(row => row.student_id === profile.id);
+            const myFeedback = feedbackRows.filter(row => row.student_id === profile.id);
+            const myActivity = activityRows.filter(row => row.student_id === profile.id);
+            const inMonth = rows => rows.filter(row => monthOf(row.month_date) === currentMonth);
+            const goalDone = inMonth(myProgress).length > 0;
+            const storyRow = inMonth(myContent).find(row => row.activity_type === 'story');
+            const riddleWin = inMonth(myContent)
+              .filter(row => row.activity_type === 'riddle' && (row.points_earned || 0) > 0)
+              .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0];
+            const feedbackDone = inMonth(myFeedback).length > 0;
+            const doneCount = [goalDone, !!storyRow, !!riddleWin, feedbackDone].filter(Boolean).length;
+            const tick = done => done ? '\u2713' : '\u2014';
+            const candidates = [];
+            myProgress.forEach(row => { if (row.claimed_at) candidates.push({ at: row.claimed_at, label: 'Completed the monthly goal' }); });
+            myContent.forEach(row => {
+              if (!row.created_at) return;
+              const label = row.activity_type === 'story' ? 'Finished the story' : ((row.points_earned || 0) > 0 ? 'Won the riddle' : 'Answered the riddle');
+              candidates.push({ at: row.created_at, label });
+            });
+            myFeedback.forEach(row => { if (row.created_at) candidates.push({ at: row.created_at, label: 'Gave feedback' }); });
+            myActivity.forEach(row => { if (row.created_at) candidates.push({ at: row.created_at, label: activityLabel[row.activity_type] || row.activity_type }); });
+            candidates.sort((a, b) => new Date(b.at) - new Date(a.at));
+            const last = candidates[0];
+            const monthEvents = inMonth(myActivity);
+            const toFinish = [];
+            if (!riddleWin && monthEvents.some(row => row.activity_type === 'riddle_started' || row.activity_type === 'riddle_wrong')) toFinish.push('Riddle');
+            if (!storyRow && monthEvents.some(row => row.activity_type === 'story_started')) toFinish.push('Story');
+            return {
+              full_name: profile.full_name || '\u2014',
+              locker_number: profile.locker_number,
+              schoolName: profile.schools?.name || '\u2014',
+              email: profile.email || '',
+              preferred_language: profile.preferred_language || '',
+              joined: profile.created_at ? new Date(profile.created_at).toLocaleDateString() : '\u2014',
+              points: pointsByStudent.get(profile.id) || 0,
+              tasksText: `${doneCount}/4 \u00b7 Goal ${tick(goalDone)} \u00b7 Story ${tick(!!storyRow)} \u00b7 Riddle ${tick(!!riddleWin)} \u00b7 Feedback ${tick(feedbackDone)}`,
+              lastActivity: last ? `${last.label} \u00b7 ${new Date(last.at).toLocaleDateString()}` : '\u2014',
+              toFinish: toFinish.length ? toFinish.join(' \u00b7 ') : '\u2014',
+              riddleWon: riddleWin ? `Won \u00b7 ${new Date(riddleWin.created_at).toLocaleDateString()}` : '\u2014'
+            };
+          });
           renderStudents(document.getElementById('student-search')?.value || '');
         } catch (error) {
-          if (body) body.innerHTML = '<tr><td class="muted" colspan="6">Students could not be loaded. Check database access (see SETUP_SUPABASE.md).</td></tr>';
+          if (body) body.innerHTML = '<tr><td class="muted" colspan="10">Students could not be loaded. Check database access (see SETUP_SUPABASE.md).</td></tr>';
         }
       }
 
