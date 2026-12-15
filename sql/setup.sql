@@ -91,9 +91,17 @@ create table if not exists public.feedback (
   month_date date not null,
   rating smallint not null check (rating >= 1 and rating <= 5),
   review text,
+  volunteer_reply text,                     -- volunteer's reply, shown to the student
+  replied_by text,
+  replied_at timestamptz,
   created_at timestamptz default now(),
   unique (student_id, month_date)
 );
+
+-- For databases created before volunteer replies existed:
+alter table public.feedback add column if not exists volunteer_reply text;
+alter table public.feedback add column if not exists replied_by text;
+alter table public.feedback add column if not exists replied_at timestamptz;
 
 -- ----------------------------------------------------------------------------
 -- 6. Rewards -- points spent on a voucher (50) or certificate (100)

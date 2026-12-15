@@ -36,7 +36,14 @@
           <div class="overview-stat"><div class="value tabular" id="stat-feedback">—</div><div class="label">Feedback responses</div></div>
           <div class="overview-stat"><div class="value tabular" id="stat-rewards">—</div><div class="label">Rewards claimed</div></div>
         </div>
-        <div style="margin-top:28px;"><h3>School directory</h3><ul class="school-list" id="school-list"><li class="muted small">Loading schools…</li></ul></div>
+        <div style="margin-top:28px;"><h3>School directory</h3><p class="muted small">Edit details, deactivate a school so it leaves signup, or remove schools with no students yet.</p><ul class="school-list" id="school-list"><li class="muted small">Loading schools…</li></ul></div>
+      </section>
+
+      <section class="panel" aria-labelledby="students-title" style="margin-bottom:20px;">
+        <header class="panel-header"><div><h2 id="students-title"><span class="material-symbols-outlined icon icon-sm icon-primary">group</span> Students</h2><p>Every registered student account, with total points earned from monthly tasks and activities.</p></div></header>
+        <div class="form-group student-search"><label for="student-search">Search students</label><input type="search" id="student-search" placeholder="Search by name or locker number…" autocomplete="off"></div>
+        <div class="table-scroll" style="margin-top:16px;"><table class="data-table"><thead><tr><th>Student</th><th>Locker</th><th>School</th><th>Language</th><th>Joined</th><th class="num">Total points</th></tr></thead><tbody id="student-list-body"><tr><td class="muted" colspan="6">Loading students…</td></tr></tbody></table></div>
+        <p class="muted small" id="student-count" role="status"></p>
       </section>
 
       <div class="task-layout">
@@ -148,6 +155,7 @@
           document.getElementById('stat-tasks').textContent = fmtPoints(progress.count);
           document.getElementById('stat-feedback').textContent = fmtPoints(feedback.count);
           document.getElementById('stat-rewards').textContent = fmtPoints(rewards.count);
+          await loadStudents();
           const list = document.getElementById('school-list');
           list.innerHTML = '';
           if (!schools.data || schools.data.length === 0) {
@@ -165,12 +173,161 @@
             const code = document.createElement('span');
             code.className = 'status info';
             code.textContent = school.code;
-            item.append(details, code);
+            const actions = document.createElement('div');
+            actions.className = 'school-actions';
+            if (school.is_active === false) {
+              const inactive = document.createElement('span');
+              inactive.className = 'status pending';
+              inactive.textContent = 'Inactive';
+              actions.appendChild(inactive);
+            }
+            const editButton = document.createElement('button');
+            editButton.type = 'button';
+            editButton.className = 'btn btn-ghost btn-sm';
+            editButton.textContent = 'Edit';
+            const toggleButton = document.createElement('button');
+            toggleButton.type = 'button';
+            toggleButton.className = 'btn btn-ghost btn-sm';
+            toggleButton.textContent = school.is_active === false ? 'Activate' : 'Deactivate';
+            const removeButton = document.createElement('button');
+            removeButton.type = 'button';
+            removeButton.className = 'btn btn-ghost btn-sm text-danger';
+            removeButton.textContent = 'Remove';
+            actions.append(editButton, toggleButton, removeButton);
+            const editForm = document.createElement('div');
+            editForm.className = 'school-edit-form';
+            editForm.hidden = true;
+            const nameInput = document.createElement('input');
+            nameInput.type = 'text';
+            nameInput.value = school.name;
+            nameInput.setAttribute('aria-label', 'School name');
+            const codeInput = document.createElement('input');
+            codeInput.type = 'text';
+            codeInput.value = school.code;
+            codeInput.setAttribute('aria-label', 'School code');
+            const domainInput = document.createElement('input');
+            domainInput.type = 'text';
+            domainInput.value = school.email_domain || '';
+            domainInput.placeholder = 'Email domain (optional)';
+            domainInput.setAttribute('aria-label', 'Email domain');
+            const editButtons = document.createElement('div');
+            editButtons.className = 'school-actions';
+            const saveButton = document.createElement('button');
+            saveButton.type = 'button';
+            saveButton.className = 'btn btn-sm';
+            saveButton.textContent = 'Save changes';
+            const cancelButton = document.createElement('button');
+            cancelButton.type = 'button';
+            cancelButton.className = 'btn btn-ghost btn-sm';
+            cancelButton.textContent = 'Cancel';
+            editButtons.append(saveButton, cancelButton);
+            editForm.append(nameInput, codeInput, domainInput, editButtons);
+            item.append(details, code, actions, editForm);
             list.appendChild(item);
+            editButton.addEventListener('click', () => {
+              editForm.hidden = !editForm.hidden;
+              if (!editForm.hidden) nameInput.focus();
+            });
+            cancelButton.addEventListener('click', () => { editForm.hidden = true; });
+            toggleButton.addEventListener('click', async () => {
+              const { error } = await supabase.from('schools').update({ is_active: school.is_active === false }).eq('id', school.id);
+              if (error) { showAlert(error.message || 'School could not be updated.'); return; }
+              showAlert(`${school.name} ${school.is_active === false ? 'activated' : 'deactivated'}.`, 'success');
+              loadOverview();
+            });
+            removeButton.addEventListener('click', async () => {
+              if (!window.confirm(`Remove ${school.name} (${school.code})? This cannot be undone. If students are registered at this school, deactivate it instead.`)) return;
+              const { error } = await supabase.from('schools').delete().eq('id', school.id);
+              if (error) {
+                const linked = error.code === '23503' || /foreign key/i.test(error.message || '');
+                showAlert(linked
+                  ? `${school.name} still has student accounts, so it cannot be deleted. Use Deactivate instead so it disappears from signup.`
+                  : (error.message || 'School could not be removed.'));
+                return;
+              }
+              showAlert(`${school.name} removed.`, 'success');
+              loadOverview();
+            });
+            saveButton.addEventListener('click', async () => {
+              const updates = {
+                name: nameInput.value.trim(),
+                code: codeInput.value.trim(),
+                email_domain: domainInput.value.trim() || null
+              };
+              if (!updates.name || !updates.code) { showAlert('School name and code are required.'); return; }
+              const { error } = await supabase.from('schools').update(updates).eq('id', school.id);
+              if (error) { showAlert(error.message || 'School could not be updated.'); return; }
+              showAlert(`${updates.name} updated.`, 'success');
+              loadOverview();
+            });
           });
         } catch (error) { showAlert(error.message || 'Program overview could not be loaded.'); }
         finally { setLoader(false); }
       }
+
+      let allStudents = [];
+
+      function renderStudents(query = '') {
+        const body = document.getElementById('student-list-body');
+        const count = document.getElementById('student-count');
+        if (!body) return;
+        const needle = query.trim().toLowerCase();
+        const rows = allStudents.filter(student => !needle
+          || student.full_name.toLowerCase().includes(needle)
+          || String(student.locker_number).includes(needle));
+        body.innerHTML = '';
+        if (rows.length === 0) {
+          body.innerHTML = `<tr><td class="muted" colspan="6">${allStudents.length ? 'No students match your search.' : 'No students registered yet.'}</td></tr>`;
+        } else {
+          rows.forEach(student => {
+            const row = document.createElement('tr');
+            const cells = [
+              student.full_name,
+              String(student.locker_number),
+              student.schoolName,
+              student.preferred_language || '—',
+              student.joined,
+              fmtPoints(student.points)
+            ];
+            cells.forEach((value, index) => {
+              const cell = document.createElement('td');
+              cell.textContent = value;
+              if (index === 5) cell.className = 'num tabular';
+              row.appendChild(cell);
+            });
+            body.appendChild(row);
+          });
+        }
+        if (count) count.textContent = `${fmtPoints(rows.length)} of ${fmtPoints(allStudents.length)} students shown.`;
+      }
+
+      async function loadStudents() {
+        const body = document.getElementById('student-list-body');
+        try {
+          const [profilesResult, progressResult, contentResult] = await Promise.all([
+            supabase.from('profiles').select('id, locker_number, full_name, preferred_language, created_at, schools(name)').order('locker_number', { ascending: true }),
+            supabase.from('monthly_progress').select('student_id, points_claimed'),
+            supabase.from('content_points').select('student_id, points_earned')
+          ]);
+          for (const result of [profilesResult, progressResult, contentResult]) if (result.error) throw result.error;
+          const pointsByStudent = new Map();
+          (progressResult.data || []).forEach(row => pointsByStudent.set(row.student_id, (pointsByStudent.get(row.student_id) || 0) + (row.points_claimed || 0)));
+          (contentResult.data || []).forEach(row => pointsByStudent.set(row.student_id, (pointsByStudent.get(row.student_id) || 0) + (row.points_earned || 0)));
+          allStudents = (profilesResult.data || []).map(profile => ({
+            full_name: profile.full_name || '—',
+            locker_number: profile.locker_number,
+            schoolName: profile.schools?.name || '—',
+            preferred_language: profile.preferred_language || '',
+            joined: profile.created_at ? new Date(profile.created_at).toLocaleDateString() : '—',
+            points: pointsByStudent.get(profile.id) || 0
+          }));
+          renderStudents(document.getElementById('student-search')?.value || '');
+        } catch (error) {
+          if (body) body.innerHTML = '<tr><td class="muted" colspan="6">Students could not be loaded. Check database access (see SETUP_SUPABASE.md).</td></tr>';
+        }
+      }
+
+      document.getElementById('student-search')?.addEventListener('input', event => renderStudents(event.target.value));
 
       if (localStorage.getItem('admin_access_password') === 'true') setUnlocked(true, false);
     })();

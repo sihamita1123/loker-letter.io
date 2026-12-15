@@ -101,6 +101,7 @@ password only with authorized volunteers/project leads.
 | “School not found” at signup | No school row yet — add one in **Table Editor → schools**, or use the seeded `HOME-001`. |
 | “Invalid API key” / failed to fetch | You pasted the wrong key or URL — use the **anon/publishable** key from Settings → API (Step 2), and double-check there are no spaces in `supabase-client.js`. |
 | Permission error mentioning `42501` or “row-level security” | Re-run all of `sql/setup.sql` in the SQL Editor (Step 4). |
+| Schools list empty, or signup says “Could not check this locker” | The tables are not public to the anon key yet. Run `sql/fix_public_access.sql` in the SQL Editor (one paste, safe to re-run), then reload the page. |
 | “Panel access is not configured” | The `admin_settings` row is missing — re-run `sql/setup.sql`, or check **Table Editor → admin_settings**. |
 | Wrong panel password | Look at **Table Editor → admin_settings → `setting_value`** for `volunteer_panel_password`, sign in with it, then change it in the Admin panel. |
 | Page is blank | Run the server from the **repository root** (not from inside `public/`) and open `http://localhost:8000/public/`. |

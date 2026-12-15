@@ -12,7 +12,12 @@ async function getSchoolByCode(schoolCode) {
     .select('id, name, code, email_domain')
     .eq('code', schoolCode)
     .single();
-  if (error || !data) throw new Error('School not found. Please select your school and try again.');
+  if (error || !data) {
+    if (error && (error.code === '42501' || /permission/i.test(error.message || ''))) {
+      throw new Error('Your school database is not public yet. Run sql/fix_public_access.sql in Supabase (see SETUP_SUPABASE.md), then try again.');
+    }
+    throw new Error('School not found. Please select your school and try again.');
+  }
   return data;
 }
 

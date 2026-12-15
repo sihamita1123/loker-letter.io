@@ -48,6 +48,12 @@
           <header class="panel-header"><div><h2 id="approvals-title"><span class="material-symbols-outlined icon icon-sm icon-primary">redeem</span> Reward approvals</h2><p>Mark rewards fulfilled only after they reach the student.</p></div></header>
           <div id="rewards-list"><div class="empty-state"><span class="material-symbols-outlined icon icon-lg">redeem</span><h3>Loading pending rewards</h3><p>New claims will appear here.</p></div></div>
         </section>
+
+        <section class="panel" aria-labelledby="vol-feedback-title">
+          <header class="panel-header"><div><h2 id="vol-feedback-title"><span class="material-symbols-outlined icon icon-sm icon-primary">rate_review</span> Student feedback</h2><p>Live ratings and comments from students. Post a reply so they know they were heard — they will see it on their feedback page.</p></div><button class="btn btn-outline btn-sm" type="button" id="refresh-feedback"><span class="material-symbols-outlined icon icon-sm">refresh</span> Refresh</button></header>
+          <div id="vol-feedback-list"><div class="empty-state"><span class="material-symbols-outlined icon icon-lg">rate_review</span><h3>Loading student feedback</h3><p>New comments appear here automatically.</p></div></div>
+          <p class="muted small" style="margin-top:12px;">Auto-refreshes every 30 seconds while the panel is unlocked.</p>
+        </section>
       </div>
     </div>
   </main>
@@ -62,6 +68,8 @@
       const tools = document.getElementById('panel-tools');
       const lockButton = document.getElementById('lock-panel');
       const rewardsList = document.getElementById('rewards-list');
+      const feedbackList = document.getElementById('vol-feedback-list');
+      let feedbackTimer = null;
       document.getElementById('distro-month').value = currentMonthKey().slice(0, 7);
 
       function setUnlocked(unlocked, persist = true) {
@@ -72,7 +80,14 @@
           if (unlocked) localStorage.setItem('volunteer_panel_unlocked', 'true');
           else localStorage.removeItem('volunteer_panel_unlocked');
         }
-        if (unlocked) loadRewards();
+        if (unlocked) {
+          loadRewards();
+          loadVolunteerFeedback();
+          if (!feedbackTimer) feedbackTimer = window.setInterval(loadVolunteerFeedback, 30000);
+        } else if (feedbackTimer) {
+          window.clearInterval(feedbackTimer);
+          feedbackTimer = null;
+        }
       }
 
       document.getElementById('volunteer-unlock-form').addEventListener('submit', async event => {
@@ -90,7 +105,8 @@
         finally { setLoader(false); }
       });
       lockButton.addEventListener('click', () => setUnlocked(false));
-      document.getElementById('refresh-tools').addEventListener('click', loadRewards);
+      document.getElementById('refresh-tools').addEventListener('click', () => { loadRewards(); loadVolunteerFeedback(); });
+      document.getElementById('refresh-feedback')?.addEventListener('click', loadVolunteerFeedback);
 
       document.getElementById('load-distribution').addEventListener('click', async () => {
         const monthInput = document.getElementById('distro-month').value;
@@ -182,6 +198,96 @@
           rewardsList.innerHTML = '<div class="empty-state"><span class="material-symbols-outlined icon icon-lg icon-danger">error</span><h3>Rewards could not be loaded</h3><p>Use Refresh to try again.</p></div>';
           showAlert(error.message || 'Rewards could not be loaded.');
         } finally { setLoader(false); }
+      }
+
+      async function loadVolunteerFeedback() {
+        if (!feedbackList) return;
+        try {
+          const { data, error } = await supabase
+            .from('feedback')
+            .select('id, rating, review, month_date, created_at, volunteer_reply, replied_by, replied_at, profiles(full_name, locker_number, preferred_language, schools(name))')
+            .order('created_at', { ascending: false })
+            .limit(50);
+          if (error) throw error;
+          feedbackList.innerHTML = '';
+          if (!data || data.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'empty-state';
+            empty.innerHTML = '<span class="material-symbols-outlined icon icon-lg">rate_review</span><h3>No student feedback yet</h3><p>New ratings and comments from students will appear here live.</p>';
+            feedbackList.appendChild(empty);
+            return;
+          }
+          data.forEach(item => feedbackList.appendChild(buildVolunteerFeedbackCard(item)));
+        } catch (error) {
+          feedbackList.innerHTML = '';
+          const state = document.createElement('div');
+          state.className = 'empty-state';
+          const heading = document.createElement('h3');
+          heading.textContent = 'Feedback could not be loaded';
+          const detail = document.createElement('p');
+          detail.textContent = 'Check database access (see SETUP_SUPABASE.md), then press Refresh.';
+          state.append(heading, detail);
+          feedbackList.appendChild(state);
+        }
+      }
+
+      function buildVolunteerFeedbackCard(item) {
+        const card = document.createElement('article');
+        card.className = 'vol-feedback-card';
+        const profile = item.profiles || {};
+        const rating = Math.max(0, Math.min(5, item.rating || 0));
+        const stars = document.createElement('span');
+        stars.className = 'vol-stars';
+        stars.textContent = '\u2605'.repeat(rating) + '\u2606'.repeat(5 - rating);
+        stars.setAttribute('aria-label', `${item.rating || 0} out of 5 stars`);
+        const meta = document.createElement('p');
+        meta.className = 'vol-feedback-meta';
+        const when = item.created_at ? new Date(item.created_at).toLocaleString() : '';
+        meta.textContent = `${profile.full_name || 'Student'} \u00b7 Locker ${profile.locker_number ?? '\u2014'} \u00b7 ${profile.schools?.name || ''} \u00b7 ${when}`;
+        card.append(stars, meta);
+        const review = document.createElement('p');
+        review.textContent = item.review && item.review.trim() ? item.review : 'No written comment.';
+        card.appendChild(review);
+        const replyWrap = document.createElement('div');
+        if (item.volunteer_reply && item.volunteer_reply.trim()) {
+          const reply = document.createElement('div');
+          reply.className = 'vol-reply';
+          const label = document.createElement('strong');
+          label.textContent = item.replied_by ? `${item.replied_by} replied` : 'Volunteer reply';
+          const text = document.createElement('p');
+          text.textContent = item.volunteer_reply;
+          reply.append(label, text);
+          replyWrap.appendChild(reply);
+        }
+        const form = document.createElement('div');
+        form.className = 'vol-reply-form';
+        const textarea = document.createElement('textarea');
+        textarea.rows = 2;
+        textarea.value = item.volunteer_reply || '';
+        textarea.placeholder = item.volunteer_reply ? 'Edit your reply\u2026' : 'Write a reply the student will see\u2026';
+        textarea.setAttribute('aria-label', 'Reply to student feedback');
+        const postButton = document.createElement('button');
+        postButton.type = 'button';
+        postButton.className = 'btn btn-sm';
+        postButton.textContent = item.volunteer_reply ? 'Update reply' : 'Post reply';
+        form.append(textarea, postButton);
+        replyWrap.appendChild(form);
+        card.appendChild(replyWrap);
+        postButton.addEventListener('click', async () => {
+          const value = textarea.value.trim();
+          if (!value) { showAlert('Write a reply first.'); return; }
+          postButton.disabled = true;
+          const { error } = await supabase.from('feedback').update({
+            volunteer_reply: value,
+            replied_by: 'Volunteer team',
+            replied_at: new Date().toISOString()
+          }).eq('id', item.id);
+          postButton.disabled = false;
+          if (error) { showAlert(error.message || 'Reply could not be saved.'); return; }
+          showAlert('Reply posted. The student will see it on their feedback page.', 'success');
+          loadVolunteerFeedback();
+        });
+        return card;
       }
 
       if (localStorage.getItem('volunteer_panel_unlocked') === 'true') setUnlocked(true, false);

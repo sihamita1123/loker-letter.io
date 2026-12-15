@@ -45,6 +45,7 @@
         <div class="form-group">
           <label for="login-school">Your school</label>
           <div class="select-wrapper"><select id="login-school" required><option value="HOME-001">Home School (HOME-001)</option></select></div>
+          <p class="field-status text-danger" id="login-school-status" role="status"></p>
         </div>
         <div class="form-group">
           <label for="login-locker">Locker number</label>
@@ -72,8 +73,15 @@
       const button = document.getElementById('login-button');
 
       async function loadSchools() {
+        const status = document.getElementById('login-school-status');
         const { data, error } = await supabase.from('schools').select('name, code').eq('is_active', true).order('name');
-        if (error || !data || data.length === 0) return;
+        if (error || !data || data.length === 0) {
+          if (status) status.textContent = error
+            ? 'Schools could not be loaded. If you just set up Supabase, run sql/fix_public_access.sql (see SETUP_SUPABASE.md).'
+            : 'No schools yet. Ask your project lead to add your school in Admin.';
+          return;
+        }
+        if (status) status.textContent = '';
         schoolSelect.innerHTML = data.map(school => `<option value="${escapeHtml(school.code)}">${escapeHtml(school.name)} (${escapeHtml(school.code)})</option>`).join('');
       }
 

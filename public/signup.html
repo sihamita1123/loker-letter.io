@@ -46,6 +46,7 @@
           <div class="form-group">
             <label for="signup-school">Your school</label>
             <div class="select-wrapper"><select id="signup-school" required><option value="HOME-001" data-id="1">Home School (HOME-001)</option></select></div>
+            <p class="field-status text-danger" id="school-status" role="status"></p>
           </div>
           <div class="form-group">
             <label for="signup-locker">Locker number</label>
@@ -115,8 +116,15 @@
       });
 
       async function loadSchools() {
+        const status = document.getElementById('school-status');
         const { data, error } = await supabase.from('schools').select('id, name, code, email_domain').eq('is_active', true).order('name');
-        if (error || !data || data.length === 0) return;
+        if (error || !data || data.length === 0) {
+          if (status) status.textContent = error
+            ? 'Schools could not be loaded. If you just set up Supabase, run sql/fix_public_access.sql (see SETUP_SUPABASE.md).'
+            : 'No schools yet. Ask your project lead to add your school in Admin.';
+          return;
+        }
+        if (status) status.textContent = '';
         schoolSelect.innerHTML = data.map(school => `<option value="${escapeHtml(school.code)}" data-id="${school.id}">${escapeHtml(school.name)} (${escapeHtml(school.code)})</option>`).join('');
         checkLockerAvailability();
       }
@@ -134,13 +142,14 @@
         const value = lockerInput.value.trim();
         const locker = Number.parseInt(value, 10);
         if (!/^\d{1,5}$/.test(value) || locker < 1 || locker > 8000) return;
-        const schoolId = schoolSelect.options[schoolSelect.selectedIndex]?.dataset.id;
-        if (!schoolId) return;
+        const schoolIdRaw = schoolSelect.options[schoolSelect.selectedIndex]?.dataset.id;
+        if (!schoolIdRaw) return;
+        const schoolId = /^\d+$/.test(schoolIdRaw) ? Number.parseInt(schoolIdRaw, 10) : schoolIdRaw;
         lockerStatus.textContent = 'Checking availability…';
         lockerCheckTimeout = window.setTimeout(async () => {
-          const { data, error } = await supabase.from('profiles').select('locker_number').eq('locker_number', locker).eq('school_id', Number.parseInt(schoolId, 10)).limit(1);
+          const { data, error } = await supabase.from('profiles').select('locker_number').eq('locker_number', locker).eq('school_id', schoolId).limit(1);
           lockerStatus.className = `field-status ${error ? 'text-danger' : data && data.length ? 'text-danger' : 'text-success'}`;
-          lockerStatus.textContent = error ? 'Could not check this locker. Try again.' : data && data.length ? 'This locker is already registered at your school.' : 'This locker is available.';
+          lockerStatus.textContent = error ? 'Locker check failed. If this keeps happening, run sql/fix_public_access.sql (see SETUP_SUPABASE.md).' : data && data.length ? 'This locker is already registered at your school.' : 'This locker is available.';
         }, 400);
       }
 

@@ -1126,6 +1126,104 @@ body::before {
 
 }
 
+@media (max-width: 700px) {
+  .auth-intro { display: none; }
+}
+
+/* Admin students + school actions, volunteer feedback */
+.school-list li { flex-wrap: wrap; }
+
+.school-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.school-edit-form {
+  display: grid;
+  flex-basis: 100%;
+  gap: 10px;
+  padding-top: 12px;
+}
+
+.school-edit-form[hidden] { display: none; }
+.school-edit-form input { width: 100%; }
+
+.table-scroll { overflow-x: auto; }
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+
+.data-table th {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-strong);
+  color: var(--text-tertiary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.data-table td {
+  padding: 12px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.data-table .num { text-align: right; }
+.student-search { max-width: 420px; }
+
+#vol-feedback-list, .feedback-history-list {
+  display: grid;
+  gap: 12px;
+}
+
+.vol-feedback-card {
+  display: grid;
+  gap: 8px;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow-lift);
+}
+
+.vol-stars {
+  color: var(--primary);
+  font-size: 1rem;
+  letter-spacing: 0.08em;
+}
+
+.vol-feedback-meta {
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+}
+
+.vol-reply {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface-raised);
+}
+
+.vol-reply-form {
+  display: grid;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.vol-reply-form textarea {
+  width: 100%;
+  min-height: 64px;
+}
+
 @media print {
   body::before { display: none; }
 }

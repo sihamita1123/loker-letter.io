@@ -42,6 +42,11 @@
             <button class="btn" type="submit" id="submit-feedback">Submit feedback &amp; claim 2 points <span class="material-symbols-outlined icon icon-sm">arrow_forward</span></button>
           </form>
         </div>
+        <div id="feedback-history-wrap" style="margin-top:28px;">
+          <h3>Your feedback history</h3>
+          <p class="muted small">What you told us, and any reply from the volunteer team.</p>
+          <div id="feedback-history" class="feedback-history-list"><p class="muted">Loading your feedback\u2026</p></div>
+        </div>
       </section>
       <aside class="feedback-aside" aria-label="Thank you message">
         <span class="material-symbols-outlined icon icon-lg icon-primary">forum</span>
@@ -88,9 +93,55 @@
         } finally { setLoader(false); }
       });
 
+      async function loadFeedbackHistory(studentId) {
+        const list = document.getElementById('feedback-history');
+        if (!list) return;
+        try {
+          const { data, error } = await supabase.from('feedback')
+            .select('rating, review, month_date, created_at, volunteer_reply, replied_by, replied_at')
+            .eq('student_id', studentId)
+            .order('created_at', { ascending: false });
+          if (error) throw error;
+          list.innerHTML = '';
+          if (!data || data.length === 0) {
+            list.innerHTML = '<p class="muted">No feedback submitted yet.</p>';
+            return;
+          }
+          data.forEach(item => {
+            const card = document.createElement('article');
+            card.className = 'vol-feedback-card';
+            const rating = Math.max(0, Math.min(5, item.rating || 0));
+            const stars = document.createElement('span');
+            stars.className = 'vol-stars';
+            stars.textContent = '\u2605'.repeat(rating) + '\u2606'.repeat(5 - rating);
+            stars.setAttribute('aria-label', `${item.rating || 0} out of 5 stars`);
+            const meta = document.createElement('p');
+            meta.className = 'vol-feedback-meta';
+            meta.textContent = item.month_date ? `For ${item.month_date}` : '';
+            const review = document.createElement('p');
+            review.textContent = item.review && item.review.trim() ? item.review : 'No written comment.';
+            card.append(stars, meta, review);
+            if (item.volunteer_reply && item.volunteer_reply.trim()) {
+              const reply = document.createElement('div');
+              reply.className = 'vol-reply';
+              const label = document.createElement('strong');
+              label.textContent = item.replied_by ? `${item.replied_by} replied` : 'Volunteer reply';
+              const text = document.createElement('p');
+              text.textContent = item.volunteer_reply;
+              reply.append(label, text);
+              card.appendChild(reply);
+            }
+            list.appendChild(card);
+          });
+        } catch (error) {
+          list.innerHTML = '<p class="muted">Your feedback history could not be loaded.</p>';
+        }
+      }
+
       async function init() {
         const user = await requireAuth();
         if (!user) return;
+        loadFeedbackHistory(user.id);
         setLoader(true);
         try {
           profile = await getMyProfile();
