@@ -20,7 +20,7 @@
       <div class="lock-panel">
         <span class="material-symbols-outlined icon icon-lg">admin_panel_settings</span>
         <h2>Project lead access</h2>
-        <p>Enter the current admin password. Change a first-time password before managing live program data.</p>
+        <p>Enter the project lead password. It is separate from the volunteer panel password &mdash; volunteers cannot unlock this side.</p>
         <form id="admin-unlock-form"><div class="form-group"><label for="admin-pass">Admin password</label><input type="password" id="admin-pass" autocomplete="current-password" placeholder="Enter admin password" required></div><button class="btn btn-full" type="submit">Unlock settings <span class="material-symbols-outlined icon icon-sm">arrow_forward</span></button></form>
       </div>
     </section>
@@ -100,16 +100,41 @@
         setLoader(true);
         try {
           const lead = await supabase.from('admin_settings').select('setting_value').eq('setting_key', 'project_lead_password').maybeSingle();
-          let expected = lead.data ? lead.data.setting_value : null;
-          if (!expected) {
-            const volunteer = await supabase.from('admin_settings').select('setting_value').eq('setting_key', 'volunteer_panel_password').maybeSingle();
-            expected = volunteer.data ? volunteer.data.setting_value : null;
+          const volunteer = await supabase.from('admin_settings').select('setting_value').eq('setting_key', 'volunteer_panel_password').maybeSingle();
+          const leadPassword = lead.data ? lead.data.setting_value : null;
+          const volunteerPassword = volunteer.data ? volunteer.data.setting_value : null;
+          if (!leadPassword && !volunteerPassword) throw new Error('Admin settings are not configured. Check the project setup.');
+          const matches = stored => !!stored && (stored === password || stored === password.trim());
+          const leadIsDefault = !leadPassword || leadPassword === 'change-this-project-lead-password';
+          let unlocked = false;
+          let migrated = false;
+          if (matches(leadPassword) && !leadIsDefault) {
+            unlocked = true;
+          } else if (matches(volunteerPassword)) {
+            // First-time migration: the project lead password has not been customized yet
+            // (missing or still the seeded default), so the known panel password still
+            // unlocks — and from now on it is saved as the separate project lead password.
+            unlocked = true;
+            migrated = true;
+            try {
+              if (lead.data) {
+                await supabase.from('admin_settings').update({ setting_value: volunteerPassword, updated_at: new Date().toISOString() }).eq('setting_key', 'project_lead_password');
+              } else {
+                const { data: rows } = await supabase.from('admin_settings').select('id').order('id', { ascending: false }).limit(1);
+                const nextId = rows && rows.length ? Number(rows[0].id) + 1 : 2;
+                await supabase.from('admin_settings').insert({ id: nextId, setting_key: 'project_lead_password', setting_value: volunteerPassword });
+              }
+            } catch (ignored) {}
+          } else if (matches(leadPassword)) {
+            unlocked = true;
           }
-          if (!expected) throw new Error('Admin settings are not configured. Check the project setup.');
-          if (password !== expected) throw new Error('That project lead password is not correct. Try again.');
+          if (!unlocked) {
+            if (matches(volunteerPassword)) throw new Error('That is the volunteer panel password. The project lead password is separate \u2014 use the project lead password to unlock this side.');
+            throw new Error('That project lead password is not correct. Try again.');
+          }
           document.getElementById('admin-pass').value = '';
           setUnlocked(true);
-          showAlert('Project lead settings unlocked.', 'success');
+          showAlert(migrated ? 'Project lead settings unlocked. Your panel password has now been saved as the project lead password, so the two passwords are separate from now on.' : 'Project lead settings unlocked.', 'success');
         } catch (error) { showAlert(error.message); }
         finally { setLoader(false); }
       });

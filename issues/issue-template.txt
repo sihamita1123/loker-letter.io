@@ -1,0 +1,51 @@
+====================================================================
+LOCKER LETTERS - HOW TO REPORT AN ISSUE
+====================================================================
+
+Found a problem on the website? Add your issue here so the team can
+find and fix it.
+
+HOW TO ADD YOUR ISSUE
+---------------------
+1. Copy this file (issue-template.txt) inside this "issues" folder.
+2. Rename your copy like this:  YYYY-MM-DD-short-title.txt
+   Example:  2026-01-15-login-school-dropdown-empty.txt
+3. Fill in the template below and save the file.
+4. If you have a screenshot, save it in this same folder and write
+   its file name in the template.
+
+IMPORTANT
+---------
+- NEVER write real passwords, API keys, or secret codes in an issue.
+- Use a test student account when describing login problems.
+- One issue per file, please.
+
+====================================================================
+ISSUE TEMPLATE (copy from here down into your file)
+====================================================================
+
+Title:
+Reporter name:
+Date:
+Page / area:            (e.g. Login, Signup, Dashboard, Admin, Volunteer)
+
+What happened:
+
+
+Steps to reproduce:
+1.
+2.
+3.
+
+Expected result:
+
+
+Actual result:
+
+
+Device / browser:       (e.g. iPhone Safari, Chrome on Windows, school iPad)
+Screenshot file name:   (optional)
+
+Anything else that might help:
+
+====================================================================
