@@ -39,7 +39,7 @@
     <section class="auth-panel" aria-labelledby="signup-title">
       <header class="auth-panel-header">
         <h2 id="signup-title">Create student account</h2>
-        <p>Use the details from your locker letter and school account.</p>
+        <p>Just your school and locker number &mdash; we make a private access code for you. No name or email needed.</p>
       </header>
       <form id="signup-form">
         <div class="form-grid">
@@ -54,28 +54,37 @@
             <div class="field-status" id="locker-status" aria-live="polite"></div>
           </div>
         </div>
-        <div class="form-group">
-          <label for="signup-name">Full name</label>
-          <input type="text" id="signup-name" autocomplete="name" placeholder="Your full name" maxlength="100" required>
-        </div>
-        <div class="form-group">
-          <label for="signup-email">School email</label>
-          <input type="email" id="signup-email" autocomplete="email" placeholder="name@school.ca" maxlength="254" required>
-        </div>
-        <div class="form-group">
-          <label for="signup-password">Create a password</label>
-          <input type="password" id="signup-password" autocomplete="new-password" placeholder="At least 4 characters" minlength="4" required>
+        <div class="notice" role="status">
+          <span class="material-symbols-outlined icon icon-sm">lock</span>
+          <span>No name or email needed. After you create your account, the website shows you a private access code &mdash; save it (a photo works too) and use it with your locker number to sign in.</span>
         </div>
         <fieldset class="form-group" style="border:0;">
           <legend style="margin-bottom:8px;font-size:0.78125rem;font-weight:700;">Preferred language</legend>
           <div class="language-list" id="language-list"></div>
         </fieldset>
+        <div class="form-group">
+          <label for="custom-language">Can&rsquo;t find your language?</label>
+          <input type="text" id="custom-language" maxlength="48" placeholder="Type your language here">
+          <p class="field-status">Type it above and we&rsquo;ll send it to the volunteer team with your account.</p>
+        </div>
         <div class="notice warning" id="device-warning" hidden>
           <span class="material-symbols-outlined icon icon-sm">lock</span>
           <span>An account was already created on this device. Sign in instead, or ask your project lead for help.</span>
         </div>
         <button class="btn btn-full btn-lg" type="submit" id="signup-button">Create my account <span class="material-symbols-outlined icon icon-sm">arrow_forward</span></button>
       </form>
+      <div id="access-code-result" hidden>
+        <div class="empty-state">
+          <span class="material-symbols-outlined icon icon-lg icon-success">check_circle</span>
+          <h3>Your account is ready</h3>
+          <p>Save this private access code now &mdash; take a picture of it if you want. You will use it with your locker number to sign in. We cannot show it again.</p>
+          <p class="temp-password" id="access-code-value"></p>
+          <p><button class="btn btn-outline btn-sm" type="button" id="copy-access-code">Copy code</button></p>
+          <p>If you lose this code, ask your project lead to make you a new one.</p>
+          <a class="btn btn-full" href="login.html">Go to sign in</a>
+        </div>
+      </div>
+
       <p class="auth-switch">Already registered? <a href="login.html">Sign in to your account</a>.</p>
     </section>
   </main>
@@ -173,28 +182,49 @@
       form.addEventListener('submit', async event => {
         event.preventDefault();
         const locker = lockerInput.value.trim();
-        const name = document.getElementById('signup-name').value.trim();
-        const email = document.getElementById('signup-email').value.trim();
-        const password = document.getElementById('signup-password').value;
         const lockerNumber = Number.parseInt(locker, 10);
         if (!/^\d{1,5}$/.test(locker) || lockerNumber < 1 || lockerNumber > 8000) { showAlert('Locker number must be between 1 and 8,000.'); return; }
-        if (!name || !email) { showAlert('Please enter your name and school email.'); return; }
-        if (password.length < 4) { showAlert('Password must be at least 4 characters.'); return; }
-        if (containsProfanity(name)) { showAlert('Please remove inappropriate language from your name.'); return; }
+        const customLanguage = document.getElementById('custom-language').value.trim();
+        const language = customLanguage || selectedLanguage;
+        if (!language) { showAlert('Please choose your language \u2014 or type it in the box if you cannot find it.'); return; }
         if (localStorage.getItem('ll_signed_up_device') === 'true') { showAlert('An account was already created on this device. Please sign in instead.'); return; }
+
+        const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let accessCode = '';
+        for (let i = 0; i < 8; i += 1) accessCode += alphabet[Math.floor(Math.random() * alphabet.length)];
 
         button.disabled = true;
         setLoader(true);
         try {
-          await studentSignup({ schoolCode: schoolSelect.value, locker, name, email, password, language: selectedLanguage });
+          await studentSignup({
+            schoolCode: schoolSelect.value,
+            locker,
+            name: `Locker ${lockerNumber}`,
+            email: null,
+            password: accessCode,
+            language,
+            createSession: false
+          });
           localStorage.setItem('ll_signed_up_device', 'true');
-          showAlert('Account created. Welcome to Locker Letters!', 'success');
-          window.setTimeout(() => { window.location.href = 'dashboard.html'; }, 700);
+          document.getElementById('access-code-value').textContent = accessCode;
+          document.getElementById('access-code-result').hidden = false;
+          form.hidden = true;
+          showAlert('Account created. Save your access code to sign in.', 'success');
         } catch (error) {
           showAlert(error.message || 'Account creation failed. Please try again.');
           button.disabled = false;
         } finally {
           setLoader(false);
+        }
+      });
+
+      document.getElementById('copy-access-code')?.addEventListener('click', async () => {
+        const code = document.getElementById('access-code-value').textContent || '';
+        try {
+          await navigator.clipboard.writeText(code);
+          showAlert('Access code copied.', 'success');
+        } catch (error) {
+          showAlert('Select the code and copy it manually.');
         }
       });
 

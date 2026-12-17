@@ -54,14 +54,16 @@ async function studentSignup(formData) {
   });
   if (error) throw error;
 
-  setSession({
-    id: profileId,
-    locker_number: lockerNumber,
-    full_name: name,
-    school_id: school.id,
-    preferred_language: language,
-    email
-  });
+  if (formData.createSession !== false) {
+    setSession({
+      id: profileId,
+      locker_number: lockerNumber,
+      full_name: name,
+      school_id: school.id,
+      preferred_language: language,
+      email
+    });
+  }
   return { success: true, profileId };
 }
 

@@ -40,9 +40,10 @@
       </section>
 
       <section class="panel" aria-labelledby="students-title" style="margin-bottom:20px;">
-        <header class="panel-header"><div><h2 id="students-title"><span class="material-symbols-outlined icon icon-sm icon-primary">group</span> Students</h2><p>Every registered student account — email, monthly tasks, last activity, riddle wins, and total points.</p></div></header>
+        <header class="panel-header"><div><h2 id="students-title"><span class="material-symbols-outlined icon icon-sm icon-primary">group</span> Students</h2><p>Every registered student account — monthly tasks, last activity, riddle wins, and total points. Use &ldquo;New code&rdquo; to issue a replacement access code in person.</p>
+        <div id="reset-code-result" role="status"></div></div></header>
         <div class="form-group student-search"><label for="student-search">Search students</label><input type="search" id="student-search" placeholder="Search by name or locker number…" autocomplete="off"></div>
-        <div class="table-scroll" style="margin-top:16px;"><table class="data-table"><thead><tr><th>Student</th><th>Locker</th><th>School</th><th>Email</th><th>Language</th><th>Joined</th><th>Monthly tasks</th><th>Last activity</th><th>Riddle</th><th class="num">Total points</th></tr></thead><tbody id="student-list-body"><tr><td class="muted" colspan="10">Loading students…</td></tr></tbody></table></div>
+        <div class="table-scroll" style="margin-top:16px;"><table class="data-table"><thead><tr><th>Student</th><th>Locker</th><th>School</th><th>Language</th><th>Joined</th><th>Monthly tasks</th><th>Last activity</th><th>Riddle</th><th>Access code</th><th class="num">Total points</th></tr></thead><tbody id="student-list-body"><tr><td class="muted" colspan="11">Loading students…</td></tr></tbody></table></div>
         <p class="muted small" id="student-count" role="status"></p>
       </section>
 
@@ -441,7 +442,7 @@
           || (student.email || '').toLowerCase().includes(needle));
         body.innerHTML = '';
         if (rows.length === 0) {
-          body.innerHTML = `<tr><td class="muted" colspan="10">${allStudents.length ? 'No students match your search.' : 'No students registered yet.'}</td></tr>`;
+          body.innerHTML = `<tr><td class="muted" colspan="11">${allStudents.length ? 'No students match your search.' : 'No students registered yet.'}</td></tr>`;
         } else {
           rows.forEach(student => {
             const row = document.createElement('tr');
@@ -449,7 +450,6 @@
               student.full_name,
               String(student.locker_number),
               student.schoolName,
-              student.email || '\u2014',
               student.preferred_language || '\u2014',
               student.joined,
               student.tasksText,
@@ -459,7 +459,7 @@
             ];
             cells.forEach((value, index) => {
               const cell = document.createElement('td');
-              if (index === 7 && student.toFinish && student.toFinish !== '\u2014') {
+              if (index === 6 && student.toFinish && student.toFinish !== '\u2014') {
                 const main = document.createElement('span');
                 main.textContent = value;
                 const more = document.createElement('span');
@@ -469,10 +469,20 @@
               } else {
                 cell.textContent = value;
               }
-              if (index === 6) cell.className = 'task-breakdown';
-              if (index === 9) cell.className = 'num tabular';
+              if (index === 5) cell.className = 'task-breakdown';
+              if (index === 8) cell.className = 'num tabular';
               row.appendChild(cell);
             });
+            const actionCell = document.createElement('td');
+            const resetButton = document.createElement('button');
+            resetButton.type = 'button';
+            resetButton.className = 'btn btn-outline btn-sm';
+            resetButton.textContent = 'New code';
+            resetButton.dataset.studentId = student.id;
+            resetButton.dataset.locker = student.locker_number;
+            resetButton.title = 'Generate a new access code for this locker (shown once, give it to the student in person)';
+            actionCell.appendChild(resetButton);
+            row.appendChild(actionCell);
             body.appendChild(row);
           });
         }
@@ -538,6 +548,7 @@
             if (!riddleWin && monthEvents.some(row => row.activity_type === 'riddle_started' || row.activity_type === 'riddle_wrong')) toFinish.push('Riddle');
             if (!storyRow && monthEvents.some(row => row.activity_type === 'story_started')) toFinish.push('Story');
             return {
+              id: profile.id,
               full_name: profile.full_name || '\u2014',
               locker_number: profile.locker_number,
               schoolName: profile.schools?.name || '\u2014',
@@ -553,11 +564,41 @@
           });
           renderStudents(document.getElementById('student-search')?.value || '');
         } catch (error) {
-          if (body) body.innerHTML = '<tr><td class="muted" colspan="10">Students could not be loaded. Check database access (see SETUP_SUPABASE.md).</td></tr>';
+          if (body) body.innerHTML = '<tr><td class="muted" colspan="11">Students could not be loaded. Check database access (see SETUP_SUPABASE.md).</td></tr>';
         }
       }
 
       document.getElementById('student-search')?.addEventListener('input', event => renderStudents(event.target.value));
+
+      document.getElementById('student-list-body')?.addEventListener('click', async event => {
+        const button = event.target.closest('[data-student-id]');
+        if (!button) return;
+        const result = document.getElementById('reset-code-result');
+        setLoader(true);
+        try {
+          const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+          let code = '';
+          for (let i = 0; i < 8; i += 1) code += alphabet[Math.floor(Math.random() * alphabet.length)];
+          const { error } = await supabase.from('profiles').update({ password_hash: await hashPassword(code) }).eq('id', button.dataset.studentId);
+          if (error) throw error;
+          if (result) {
+            result.className = 'notice';
+            result.textContent = '';
+            const label = document.createElement('p');
+            label.textContent = `New access code for locker ${button.dataset.locker} (shown once \u2014 give it to the student in person):`;
+            const value = document.createElement('p');
+            value.className = 'temp-password';
+            value.textContent = code;
+            result.append(label, value);
+          }
+          showAlert(`New access code created for locker ${button.dataset.locker}.`, 'success');
+        } catch (error) {
+          showAlert(error.message || 'Access code could not be reset.');
+        } finally {
+          setLoader(false);
+        }
+      });
+
 
       if (localStorage.getItem('admin_access_password') === 'true') setUnlocked(true, false);
     })();

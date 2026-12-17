@@ -2,7 +2,7 @@
 <html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#FAF9F5">
-  <meta name="description" content="Coordinate Locker Letters distribution, service hours, and reward fulfillment.">
+  <meta name="description" content="Coordinate Locker Letters distribution, student goals, and reward fulfillment.">
   <title>Volunteer workspace — Locker Letters</title>
   <script>document.documentElement.dataset.theme = localStorage.getItem('theme') || 'light';</script>
   <link rel="stylesheet" href="../src/css/variables.css"><link rel="stylesheet" href="../src/css/components.css">
@@ -29,19 +29,9 @@
       <header class="page-header"><div><h1>Volunteer workspace.</h1><p>Monthly distribution, documented service, and pending rewards in one place.</p></div><div class="page-header-actions"><button class="btn btn-outline" type="button" id="refresh-tools"><span class="material-symbols-outlined icon icon-sm">refresh</span> Refresh</button></div></header>
       <div class="staff-grid">
         <section class="panel" aria-labelledby="distribution-title">
-          <header class="panel-header"><div><h2 id="distribution-title"><span class="material-symbols-outlined icon icon-sm icon-primary">inventory_2</span> Monthly letter distribution</h2><p>Review each student&rsquo;s monthly goal and what they have achieved so far, plus emails, task progress, last activity, and riddle wins for the selected letter cycle.</p></div></header>
+          <header class="panel-header"><div><h2 id="distribution-title"><span class="material-symbols-outlined icon icon-sm icon-primary">inventory_2</span> Monthly letter distribution</h2><p>&ldquo;Monthly goal&rdquo; and &ldquo;Achieved so far&rdquo; show each student&rsquo;s own written words, so you can read them and answer on their physical letter. Plus task progress, last activity, and riddle wins for the selected letter cycle.</p></div></header>
           <div class="tool-filters"><div class="form-group"><label for="distro-month">Letter month</label><input type="month" id="distro-month"></div><button class="btn btn-secondary" type="button" id="load-distribution"><span class="material-symbols-outlined icon icon-sm">search</span> Load list</button></div>
           <div id="distro-list" style="margin-top:22px;"><div class="empty-state"><span class="material-symbols-outlined icon icon-lg">calendar_month</span><h3>Choose a month to begin</h3><p>The distribution ledger will appear here.</p></div></div>
-        </section>
-
-        <section class="panel" aria-labelledby="hours-title">
-          <header class="panel-header"><div><h2 id="hours-title"><span class="material-symbols-outlined icon icon-sm icon-primary">schedule</span> Document service hours</h2><p>One service credit is earned for every 25 documented hours.</p></div></header>
-          <form id="hours-form">
-            <div class="form-grid"><div class="form-group"><label for="volunteer-name">Volunteer name</label><input type="text" id="volunteer-name" autocomplete="name" placeholder="Full name" required></div><div class="form-group"><label for="volunteer-hours">Hours documented</label><input type="number" id="volunteer-hours" placeholder="e.g. 2.5" min="0.5" step="0.5" required></div></div>
-            <div class="form-group"><label for="volunteer-signedoff">Signed off by (staff)</label><input type="text" id="volunteer-signedoff" placeholder="Staff member’s name" required></div>
-            <button class="btn" type="submit">Record documented hours <span class="material-symbols-outlined icon icon-sm">arrow_forward</span></button>
-            <div id="volunteer-result" role="status"></div>
-          </form>
         </section>
 
         <section class="panel" aria-labelledby="approvals-title">
@@ -183,40 +173,14 @@
             if (!storyRow && myEvents.some(row => row.activity_type === 'story_started')) toFinish.push('Story');
             return { profile, doneCount, goalDone, storyDone: !!storyRow, riddleWin, feedbackDone, last: candidates[0], toFinish, goalText, achievedText };
           });
-          list.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Locker</th><th>Student</th><th>Email</th><th>Language</th><th>School</th><th>Monthly tasks</th><th>Monthly goal</th><th>Achieved so far</th><th>Last activity</th><th>Riddle</th></tr></thead><tbody>${rows.map(row => {
+          list.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Locker</th><th>Student</th><th>Language</th><th>School</th><th>Monthly tasks</th><th>Monthly goal</th><th>Achieved so far</th><th>Last activity</th><th>Riddle</th></tr></thead><tbody>${rows.map(row => {
             const student = row.profile;
             const tasks = `<strong>${row.doneCount}/4</strong> <span class="task-breakdown">Goal ${tick(row.goalDone)} \u00b7 Story ${tick(row.storyDone)} \u00b7 Riddle ${tick(!!row.riddleWin)} \u00b7 Feedback ${tick(row.feedbackDone)}${row.toFinish.length ? `<br>To finish: ${escapeHtml(row.toFinish.join(' \u00b7 '))}` : ''}</span>`;
             const lastText = row.last ? `${escapeHtml(row.last.label)} \u00b7 ${new Date(row.last.at).toLocaleDateString()}` : '\u2014';
             const riddleText = row.riddleWin ? `Won \u00b7 ${new Date(row.riddleWin.created_at).toLocaleDateString()}` : 'Not yet';
-            return `<tr><td><strong>#${student.locker_number}</strong></td><td>${escapeHtml(student.full_name)}</td><td>${escapeHtml(student.email || '\u2014')}</td><td>${escapeHtml(student.preferred_language || '\u2014')}</td><td>${escapeHtml(student.schools?.name || '\u2014')}</td><td>${tasks}</td><td>${escapeHtml(row.goalText || 'Not set yet')}</td><td>${escapeHtml(row.achievedText || 'Not submitted yet')}</td><td>${lastText}</td><td>${riddleText}</td></tr>`;
+            return `<tr><td><strong>#${student.locker_number}</strong></td><td>${escapeHtml(student.full_name)}</td><td>${escapeHtml(student.preferred_language || '\u2014')}</td><td>${escapeHtml(student.schools?.name || '\u2014')}</td><td>${tasks}</td><td>${escapeHtml(row.goalText || 'Not set yet')}</td><td>${escapeHtml(row.achievedText || 'Not submitted yet')}</td><td>${lastText}</td><td>${riddleText}</td></tr>`;
           }).join('')}</tbody></table></div>`;
         } catch (error) { showAlert(error.message || 'Distribution could not be loaded.'); }
-        finally { setLoader(false); }
-      });
-
-      document.getElementById('hours-form').addEventListener('submit', async event => {
-        event.preventDefault();
-        const name = document.getElementById('volunteer-name').value.trim();
-        const hours = Number.parseFloat(document.getElementById('volunteer-hours').value);
-        const signedOff = document.getElementById('volunteer-signedoff').value.trim();
-        if (!name || !Number.isFinite(hours) || hours <= 0 || !signedOff) { showAlert('Enter a volunteer, valid hours, and staff sign-off.'); return; }
-        setLoader(true);
-        try {
-          const { data: existing, error: lookupError } = await supabase.from('volunteers').select('*').eq('full_name', name).maybeSingle();
-          if (lookupError) throw lookupError;
-          if (existing) {
-            const { error } = await supabase.from('volunteers').update({ hours_documented: Number(existing.hours_documented) + hours, signed_off_by: signedOff, signed_off_at: new Date().toISOString() }).eq('id', existing.id);
-            if (error) throw error;
-          } else {
-            const { error } = await supabase.from('volunteers').insert({ auth_user_id: '00000000-0000-0000-0000-000000000000', full_name: name, email: `${name.toLowerCase().replace(/\s+/g, '.')}@volunteer.local`, school_id: 1, hours_documented: hours, signed_off_by: signedOff, signed_off_at: new Date().toISOString() });
-            if (error) throw error;
-          }
-          const total = (existing ? Number(existing.hours_documented) : 0) + hours;
-          const result = document.getElementById('volunteer-result');
-          result.className = 'notice text-success';
-          result.textContent = `${hours} hours recorded for ${name}. ${Math.floor(total / 25)} service credit(s) earned from ${total} total hours.`;
-          event.target.reset();
-        } catch (error) { showAlert(error.message || 'Hours could not be recorded.'); }
         finally { setLoader(false); }
       });
 

@@ -59,12 +59,8 @@
       </form>
       <div class="auth-forgot">
         <button class="btn btn-ghost btn-sm" type="button" id="forgot-toggle">Forgot your password?</button>
-        <form id="forgot-form" class="forgot-form" hidden>
-          <div class="form-group"><label for="forgot-school">School</label><div class="select-wrapper"><select id="forgot-school" required><option value="HOME-001">Home School (HOME-001)</option></select></div></div>
-          <div class="form-group"><label for="forgot-locker">Locker number</label><input type="number" id="forgot-locker" min="1" max="8000" placeholder="e.g. 214" required></div>
-          <div class="form-group"><label for="forgot-email">Email you signed up with</label><input type="email" id="forgot-email" autocomplete="email" placeholder="you@school.ca" required></div>
-          <button class="btn btn-outline" type="submit">Send my temporary password</button>
-          <div id="forgot-result" role="status"></div>
+        <div id="forgot-form" class="forgot-form" hidden>
+          <p class="muted small">For your privacy we don&rsquo;t keep student emails, so there is no email reset. If you lost your access code, ask your project lead or a volunteer in person &mdash; they can make you a new code on the spot. Bring your locker number.</p>
         </form>
       </div>
       <p class="auth-switch">Don’t have an account? <a href="signup.html">Create one here</a>.</p>
@@ -122,43 +118,7 @@
         forgotForm.hidden = !forgotForm.hidden;
       });
 
-      document.getElementById('forgot-form').addEventListener('submit', async event => {
-        event.preventDefault();
-        const result = document.getElementById('forgot-result');
-        const email = document.getElementById('forgot-email').value.trim().toLowerCase();
-        const locker = Number.parseInt(document.getElementById('forgot-locker').value, 10);
-        const code = document.getElementById('forgot-school').value;
-        setLoader(true);
-        try {
-          const school = await getSchoolByCode(code);
-          const { data: profile, error } = await supabase.from('profiles').select('id, email').eq('locker_number', locker).eq('school_id', school.id).maybeSingle();
-          if (error) throw error;
-          if (!profile) throw new Error('No account matches that school and locker number.');
-          if ((profile.email || '').trim().toLowerCase() !== email) throw new Error('That email does not match this locker account. Use the email you signed up with.');
-          try { await supabase.auth.resetPasswordForEmail(email, { redirectTo: new URL('login.html', window.location.href).href }); } catch (ignored) {}
-          const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
-          let temporary = '';
-          for (let i = 0; i < 8; i += 1) temporary += alphabet[Math.floor(Math.random() * alphabet.length)];
-          const { error: updateError } = await supabase.from('profiles').update({ password_hash: await hashPassword(temporary) }).eq('id', profile.id);
-          if (updateError) throw updateError;
-          result.className = 'notice';
-          result.textContent = '';
-          const label = document.createElement('p');
-          label.textContent = 'A reset email was also requested for ' + email + '. Your temporary password is:';
-          const pass = document.createElement('p');
-          pass.className = 'temp-password';
-          pass.textContent = temporary;
-          const hint = document.createElement('p');
-          hint.textContent = 'Sign in with this temporary password, then change it from your dashboard under Account security.';
-          result.append(label, pass, hint);
-          showAlert('Temporary password created.', 'success');
-        } catch (error) {
-          showAlert(error.message || 'Password reset failed. Please try again.');
-        } finally {
-          setLoader(false);
-        }
-      });
-
+      loadSchools();
       loadSchools();
     })();
   </script>
