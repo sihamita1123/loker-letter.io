@@ -29,7 +29,7 @@
       <header class="page-header"><div><h1>Volunteer workspace.</h1><p>Monthly distribution, documented service, and pending rewards in one place.</p></div><div class="page-header-actions"><button class="btn btn-outline" type="button" id="refresh-tools"><span class="material-symbols-outlined icon icon-sm">refresh</span> Refresh</button></div></header>
       <div class="staff-grid">
         <section class="panel" aria-labelledby="distribution-title">
-          <header class="panel-header"><div><h2 id="distribution-title"><span class="material-symbols-outlined icon icon-sm icon-primary">inventory_2</span> Monthly letter distribution</h2><p>Review students, emails, monthly task progress, last activity, and riddle wins for the selected letter cycle.</p></div></header>
+          <header class="panel-header"><div><h2 id="distribution-title"><span class="material-symbols-outlined icon icon-sm icon-primary">inventory_2</span> Monthly letter distribution</h2><p>Review each student&rsquo;s monthly goal and what they have achieved so far, plus emails, task progress, last activity, and riddle wins for the selected letter cycle.</p></div></header>
           <div class="tool-filters"><div class="form-group"><label for="distro-month">Letter month</label><input type="month" id="distro-month"></div><button class="btn btn-secondary" type="button" id="load-distribution"><span class="material-symbols-outlined icon icon-sm">search</span> Load list</button></div>
           <div id="distro-list" style="margin-top:22px;"><div class="empty-state"><span class="material-symbols-outlined icon icon-lg">calendar_month</span><h3>Choose a month to begin</h3><p>The distribution ledger will appear here.</p></div></div>
         </section>
@@ -115,11 +115,13 @@
         if (!monthInput) { showAlert('Choose a letter month first.'); return; }
         const list = document.getElementById('distro-list');
         const monthKey = `${monthInput}-01`;
+        const [yearPart, monthPart] = monthInput.split('-').map(Number);
+        const prevMonthKey = new Date(Date.UTC(yearPart, monthPart - 2, 1)).toISOString().slice(0, 10);
         setLoader(true);
         try {
           const [profilesResult, progressResult, contentResult, feedbackResult, activityResult] = await Promise.all([
             supabase.from('profiles').select('id, locker_number, full_name, email, preferred_language, schools(name)').order('locker_number', { ascending: true }),
-            supabase.from('monthly_progress').select('student_id, claimed_at').eq('month_date', monthKey),
+            supabase.from('monthly_progress').select('student_id, achievement, upcoming_goal, month_date, claimed_at').in('month_date', [prevMonthKey, monthKey]),
             supabase.from('content_points').select('student_id, activity_type, points_earned, created_at').eq('month_date', monthKey),
             supabase.from('feedback').select('student_id, created_at').eq('month_date', monthKey),
             supabase.from('activity_events').select('student_id, activity_type, created_at').eq('month_date', monthKey).order('created_at', { ascending: false })
@@ -149,7 +151,11 @@
           const rows = profiles.map(profile => {
             const myEvents = activityRows.filter(row => row.student_id === profile.id);
             const myContent = contentRows.filter(row => row.student_id === profile.id);
-            const goalDone = progressRows.some(row => row.student_id === profile.id);
+            const monthProgress = progressRows.filter(row => row.student_id === profile.id && String(row.month_date || '').slice(0, 10) === monthKey);
+            const prevProgress = progressRows.filter(row => row.student_id === profile.id && String(row.month_date || '').slice(0, 10) === prevMonthKey);
+            const goalDone = monthProgress.length > 0;
+            const goalText = (prevProgress.find(row => row.upcoming_goal)?.upcoming_goal || '').trim();
+            const achievedText = (monthProgress.find(row => row.achievement)?.achievement || '').trim();
             const storyRow = myContent.find(row => row.activity_type === 'story');
             const riddleWin = myContent
               .filter(row => row.activity_type === 'riddle' && (row.points_earned || 0) > 0)
@@ -157,7 +163,7 @@
             const feedbackDone = feedbackRows.some(row => row.student_id === profile.id);
             const doneCount = [goalDone, !!storyRow, !!riddleWin, feedbackDone].filter(Boolean).length;
             const candidates = [];
-            progressRows.filter(row => row.student_id === profile.id).forEach(row => {
+            monthProgress.forEach(row => {
               if (row.claimed_at) candidates.push({ at: row.claimed_at, label: 'Completed the monthly goal' });
             });
             myContent.forEach(row => {
@@ -175,14 +181,14 @@
             const toFinish = [];
             if (!riddleWin && myEvents.some(row => row.activity_type === 'riddle_started' || row.activity_type === 'riddle_wrong')) toFinish.push('Riddle');
             if (!storyRow && myEvents.some(row => row.activity_type === 'story_started')) toFinish.push('Story');
-            return { profile, doneCount, goalDone, storyDone: !!storyRow, riddleWin, feedbackDone, last: candidates[0], toFinish };
+            return { profile, doneCount, goalDone, storyDone: !!storyRow, riddleWin, feedbackDone, last: candidates[0], toFinish, goalText, achievedText };
           });
-          list.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Locker</th><th>Student</th><th>Email</th><th>Language</th><th>School</th><th>Monthly tasks</th><th>Last activity</th><th>Riddle</th></tr></thead><tbody>${rows.map(row => {
+          list.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Locker</th><th>Student</th><th>Email</th><th>Language</th><th>School</th><th>Monthly tasks</th><th>Monthly goal</th><th>Achieved so far</th><th>Last activity</th><th>Riddle</th></tr></thead><tbody>${rows.map(row => {
             const student = row.profile;
             const tasks = `<strong>${row.doneCount}/4</strong> <span class="task-breakdown">Goal ${tick(row.goalDone)} \u00b7 Story ${tick(row.storyDone)} \u00b7 Riddle ${tick(!!row.riddleWin)} \u00b7 Feedback ${tick(row.feedbackDone)}${row.toFinish.length ? `<br>To finish: ${escapeHtml(row.toFinish.join(' \u00b7 '))}` : ''}</span>`;
             const lastText = row.last ? `${escapeHtml(row.last.label)} \u00b7 ${new Date(row.last.at).toLocaleDateString()}` : '\u2014';
             const riddleText = row.riddleWin ? `Won \u00b7 ${new Date(row.riddleWin.created_at).toLocaleDateString()}` : 'Not yet';
-            return `<tr><td><strong>#${student.locker_number}</strong></td><td>${escapeHtml(student.full_name)}</td><td>${escapeHtml(student.email || '\u2014')}</td><td>${escapeHtml(student.preferred_language || '\u2014')}</td><td>${escapeHtml(student.schools?.name || '\u2014')}</td><td>${tasks}</td><td>${lastText}</td><td>${riddleText}</td></tr>`;
+            return `<tr><td><strong>#${student.locker_number}</strong></td><td>${escapeHtml(student.full_name)}</td><td>${escapeHtml(student.email || '\u2014')}</td><td>${escapeHtml(student.preferred_language || '\u2014')}</td><td>${escapeHtml(student.schools?.name || '\u2014')}</td><td>${tasks}</td><td>${escapeHtml(row.goalText || 'Not set yet')}</td><td>${escapeHtml(row.achievedText || 'Not submitted yet')}</td><td>${lastText}</td><td>${riddleText}</td></tr>`;
           }).join('')}</tbody></table></div>`;
         } catch (error) { showAlert(error.message || 'Distribution could not be loaded.'); }
         finally { setLoader(false); }
